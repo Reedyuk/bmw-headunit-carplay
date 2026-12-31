@@ -57,17 +57,17 @@ struct Dashboard: View {
     @State private var connected = true
     @State private var check: CheckState = .idle
     @State private var target: DemoTarget = .first
-    @State private var packages: Set<DemoTarget> = [.second]
-    private var installed: Bool { packages.contains(target) }
+    @State private var inventory = DemoInventory()
+    private var installed: Set<DemoPackage> { inventory.installed(on: target) }
     private var ready: Bool { connected && check.verified && target != .evo }
     @State private var interrupted = false
     private struct PendingChange {
         let target: DemoTarget
+        let package: DemoPackage
         let installing: Bool
 
         var title: String {
-            installing ? "Install CarPlay + Android Auto on " + target.rawValue + "?"
-                       : "Remove CarPlay + Android Auto from " + target.rawValue + "?"
+            (installing ? "Install " : "Remove ") + package.rawValue + (installing ? " on " : " from ") + target.rawValue + "?"
         }
     }
     @State private var pending: PendingChange?
@@ -149,15 +149,14 @@ struct Dashboard: View {
             }
         } message: { request in
             Text(request.installing ? "Only this demo session will change."
-                 : "This removes both apps and bundled wireless support from this simulated unit. You can reinstall the package later.")
+                 : request.package == .original ? "This removes both apps and bundled wireless support from this simulated unit. You can reinstall the package later." : "Only the selected demo package will be removed.")
         }
     }
 
     @ViewBuilder var content: some View {
         switch page ?? .overview {
         case .overview:
-            HStack {
-                Text("Demo target").font(.headline)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 110))]) {
                 ForEach(DemoTarget.allCases, id: \.self) { unit in
                     Button(unit.rawValue) {
                         target = unit
@@ -170,28 +169,38 @@ struct Dashboard: View {
                     .disabled(check.busy || target == unit)
                 }
             }
-            Text(check == .unsupported ? "Select NBT A or NBT B and run a new check." : "Check the selected unit to see its simulated applications.")
+            if target == .id5 {
+                Toggle("Simulate working CarPlay", isOn: $inventory.id5CarPlay)
+                    .disabled(check.busy)
+                    .onChange(of: inventory.id5CarPlay) { check = .idle }
+            }
+            Text(check == .unsupported ? "Select a known generation and run a new check." : "Check the selected unit to see its simulated applications.")
             controls
             Button("Manual ENET") { manual = true }.disabled(check.busy)
             Text("Leaving Demo mode clears this simulated session.").foregroundStyle(.secondary)
         case .apps:
-            HStack {
-                Label("CarPlay + Android Auto", systemImage: "car.fill").font(.headline)
-                Spacer()
-                if ready {
-                    Text(installed ? "Installed" : "Available")
-                    Button(installed ? "Remove…" : "Install…") { pending = PendingChange(target: target, installing: !installed) }
-                        .buttonStyle(.borderedProminent)
-                } else if !check.busy { Button("Review connection") { page = .overview } }
-            }
             if ready {
-                Label("Wireless support is included. A compatible USB Wi-Fi adapter is required.", systemImage: "wifi")
-                    .foregroundStyle(.secondary)
+                ForEach(target.catalog, id: \.self) { package in
+                    packageRow(package)
+                }
+                if target == .id6 {
+                    Text("ID6 Apps uses an external Windows installer.").foregroundStyle(.secondary)
+                }
+                if target.catalog.contains(.original) {
+                    Label("Wireless support is included. A compatible USB Wi-Fi adapter is required.", systemImage: "wifi")
+                        .foregroundStyle(.secondary)
+                }
+            } else if !check.busy {
+                Button("Review connection") { page = .overview }
             }
         case .configuration:
             Text("Head unit configuration").font(.headline)
-            LabeledContent("Generation", value: target == .evo ? "NBT EVO" : "Original NBT")
-            LabeledContent("CarPlay + Android Auto", value: ready ? (installed ? "Installed" : "Available") : status)
+            LabeledContent("Generation", value: target.expected == .nbt ? "Original NBT" : target.rawValue)
+            if ready {
+                ForEach(target.catalog, id: \.self) { package in
+                    LabeledContent(package.rawValue, value: installed.contains(package) ? "Installed" : "Absent")
+                }
+            } else { Text(status) }
             Button("Manage applications") { page = .apps }
         case .diagnostics:
             controls
@@ -204,7 +213,7 @@ struct Dashboard: View {
             Button("Reset demo") {
                 connected = true
                 check = .idle
-                packages = [.second]
+                inventory = DemoInventory()
                 target = .first
                 interrupted = false
                 interruptNext = false
@@ -218,6 +227,25 @@ struct Dashboard: View {
                 Text("Dark").tag(Optional(true))
             }.pickerStyle(.segmented)
             Text("Updates are unavailable in this offline prototype.")
+        }
+    }
+
+    private func packageRow(_ package: DemoPackage) -> some View {
+        let present = installed.contains(package)
+        let action = present ? "Remove" : "Install"
+        return HStack {
+            Text(package.rawValue).font(.headline)
+            Spacer()
+            if let reason = inventory.restriction(package, on: target) {
+                Text(reason).foregroundStyle(.secondary)
+            } else {
+                Text(present ? "Installed" : "Available")
+                Button(action + "…") {
+                    pending = PendingChange(target: target, package: package, installing: !present)
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier(target.catalog.count > 1 ? action + " " + package.rawValue : action + "…")
+            }
         }
     }
 
@@ -256,14 +284,14 @@ struct Dashboard: View {
                     log.append("Identifying head unit")
                 }
                 guard connected, target == requested else { return }
-                guard result == .nbt, requested != .evo else {
+                guard result == requested.expected, requested != .evo else {
                     check = .unsupported
                     log.append(requested.rawValue + " • Unsupported for original NBT actions")
                     return
                 }
                 check = .passed
                 interrupted = false
-                log.append(requested.rawValue + (installed ? " • Package installed" : " • Package available"))
+                log.append(requested.rawValue + " • Installed packages: " + String(installed.count))
             } catch {
                 check = .failed
                 log.append("Could not verify the simulated head unit")
@@ -272,12 +300,13 @@ struct Dashboard: View {
     }
 
     private func change(_ request: PendingChange) {
-        guard ready, request.target == target, request.installing != installed else { return }
+        guard ready, request.target == target, request.installing != installed.contains(request.package),
+              inventory.restriction(request.package, on: target) == nil else { return }
         let unit = request.target
         let installing = request.installing
         let operation = installing ? "Installation" : "Removal"
         check = installing ? .installing : .removing
-        log.append(unit.rawValue + " • " + operation + " started")
+        log.append(unit.rawValue + " • " + request.package.rawValue + " • " + operation + " started")
         Task {
             // Pace the in-memory simulation so both phases are visible.
             try? await Task.sleep(for: .milliseconds(850))
@@ -291,23 +320,21 @@ struct Dashboard: View {
                 page = .overview
                 return
             }
-            if installing {
-                packages.insert(unit)
-            } else {
-                simulateRemoval(from: unit)
-            }
-            await verifyChange(on: unit, installing: installing)
+            apply(request)
+            await verifyChange(request)
         }
     }
 
-    private func simulateRemoval(from unit: DemoTarget) {
+    private func apply(_ request: PendingChange) {
         #if DEBUG
-        if CommandLine.arguments.contains("--simulate-retained-package") { return }
+        if !request.installing && CommandLine.arguments.contains("--simulate-retained-package") { return }
         #endif
-        packages.remove(unit)
+        inventory.apply(request.package, on: request.target, installing: request.installing)
     }
 
-    private func verifyChange(on unit: DemoTarget, installing: Bool) async {
+    private func verifyChange(_ request: PendingChange) async {
+        let unit = request.target
+        let installing = request.installing
         check = .verifying
         try? await Task.sleep(for: .milliseconds(650))
         var fixture = unit.fixture
@@ -318,12 +345,12 @@ struct Dashboard: View {
             log.append(unit.rawValue + " • Verifying package state")
         }
         guard connected, target == unit else { return }
-        if result == .nbt, !installing, packages.contains(unit) {
+        if result == unit.expected, !installing, installed.contains(request.package) {
             check = .retained
             log.append(unit.rawValue + " • " + check.rawValue)
             return
         }
-        guard result == .nbt, packages.contains(unit) == installing else {
+        guard result == unit.expected, installed.contains(request.package) == installing else {
             check = .unverified
             log.append(unit.rawValue + " • Verification failed")
             return

@@ -6,7 +6,7 @@ fn main() {
     let mode = std::env::args().nth(1);
     let fixture = match mode.as_deref() {
         Some("demo-nbt" | "demo-slow") => "System: QNX 6.5.0",
-        Some("demo-evo") => "NBT EVO head unit",
+        Some("demo-evo" | "demo-id4" | "demo-id5" | "demo-id6") => "NBT EVO head unit",
         Some("demo-unknown") => "Unknown system",
         _ => std::process::exit(2),
     };
@@ -16,6 +16,12 @@ fn main() {
     }
     match detection::unit_kind(fixture) {
         Some(detection::Unit::Nbt) => println!("result:nbt"),
+        Some(detection::Unit::Evo) => match mode.as_deref() {
+            Some("demo-id4") => println!("result:id4"),
+            Some("demo-id5") => println!("result:id5"),
+            Some("demo-id6") => println!("result:id6"),
+            _ => println!("result:unsupported"),
+        },
         Some(_) => println!("result:unsupported"),
         None => std::process::exit(1),
     }

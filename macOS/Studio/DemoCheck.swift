@@ -3,7 +3,62 @@ import Foundation
 enum DemoTarget: String, CaseIterable {
     case first = "NBT A", second = "NBT B", evo = "NBT EVO"
 
-    var fixture: String { self == .evo ? "demo-evo" : "demo-nbt" }
+    case id4 = "EVO ID4", id5 = "EVO ID5", id6 = "EVO ID6"
+
+    var expected: DemoCheck.Result {
+        switch self {
+        case .first, .second: .nbt
+        case .evo: .unsupported
+        case .id4: .id4
+        case .id5: .id5
+        case .id6: .id6
+        }
+    }
+
+    var fixture: String { self == .evo ? "demo-evo" : "demo-" + expected.rawValue }
+
+    var catalog: [DemoPackage] {
+        switch self {
+        case .first, .second: [.original]
+        case .evo: []
+        case .id4: [.id4]
+        case .id5, .id6: [.advanced, .android, .hud]
+        }
+    }
+}
+
+enum DemoPackage: String {
+    case original = "CarPlay + Android Auto"
+    case id4 = "NBT Evo ID4"
+    case advanced = "CarPlay Advanced Settings"
+    case android = "Android Auto"
+    case hud = "HUD Plus"
+}
+
+struct DemoInventory {
+    private var units: [DemoTarget: Set<DemoPackage>] = [.second: [.original], .id6: [.advanced]]
+    var id5CarPlay = false
+
+    func installed(on unit: DemoTarget) -> Set<DemoPackage> { units[unit] ?? [] }
+
+    func restriction(_ package: DemoPackage, on unit: DemoTarget) -> String? {
+        guard unit.catalog.contains(package) else { return "Unsupported for this generation" }
+        let current = installed(on: unit)
+        if current.contains(package) { return nil }
+        if package == .hud && unit != .id6 { return "Requires factory HUD" }
+        if package == .advanced || package == .android {
+            if unit == .id5 && !id5CarPlay { return "Requires working CarPlay" }
+            let other: DemoPackage = package == .advanced ? .android : .advanced
+            if current.contains(other) { return "Remove " + other.rawValue + " first" }
+        }
+        return nil
+    }
+
+    mutating func apply(_ package: DemoPackage, on unit: DemoTarget, installing: Bool) {
+        guard restriction(package, on: unit) == nil else { return }
+        if installing { units[unit, default: []].insert(package) }
+        else { units[unit]?.remove(package) }
+    }
 }
 
 enum CheckState: String {
@@ -21,7 +76,7 @@ enum CheckState: String {
 }
 
 enum DemoCheck {
-    enum Result { case nbt, unsupported }
+    enum Result: String { case nbt, id4, id5, id6, unsupported }
     enum Failure: Error { case invalidResponse }
 
     static func run(_ fixture: String, progress: @MainActor () -> Void) async throws -> Result {
@@ -43,10 +98,11 @@ enum DemoCheck {
             case "progress:identify" where !identified:
                 identified = true
                 await progress()
-            case "result:nbt" where identified && result == nil:
-                result = .nbt
-            case "result:unsupported" where identified && result == nil:
-                result = .unsupported
+            case let value where identified && result == nil && value.hasPrefix("result:"):
+                guard let parsed = Result(rawValue: String(value.dropFirst(7))) else {
+                    throw Failure.invalidResponse
+                }
+                result = parsed
             default:
                 throw Failure.invalidResponse
             }

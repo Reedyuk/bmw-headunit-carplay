@@ -17,7 +17,7 @@ rustc --edition=2021 --test ../src/unit_kind.rs -o /tmp/studio-unit-tests
 /tmp/studio-unit-tests
 ```
 
-Run check launches the bundled studio-check helper with a fixed simulation fixture. It identifies the unit using the same log classifier as the Windows GUI. The helper sends progress:identify followed by result:nbt on separate lines. Only a successful exit with both events in order unlocks the simulated actions. Installed state lives in the current demo window. Demo mode never attempts a vehicle connection.
+Run check launches the bundled studio-check helper with a fixed simulation fixture. It identifies the unit using the same log classifier as the Windows GUI. The helper sends progress:identify followed by a typed result for the selected fixture on separate lines. Only a successful exit with both events in order unlocks the simulated actions. Installed state lives in the current demo window. Demo mode never attempts a vehicle connection.
 
 Use the launch argument --fail-first-check to simulate an unknown unit. Verify that the first check fails and a retry restores access to Applications.
 
@@ -43,7 +43,7 @@ The Studio UI test testReport enters a fake secret, checks the preview, cancels 
 
 ### NBT readiness
 
-In Overview, run a check on NBT A to see CarPlay + Android Auto available, or NBT B to see the bundle installed. Simulated changes stay with the selected unit until the demo resets. Wireless support is bundled. Selecting NBT EVO demonstrates an unsupported result for original NBT actions.
+In Overview, run a check on NBT A to see CarPlay + Android Auto available, or NBT B to see the bundle installed. Simulated changes stay with the selected unit until the demo resets. Wireless support is bundled. The NBT EVO fixture without an iDrive version demonstrates an unsupported result.
 
 Each switch, disconnect or return from Manual ENET requires a fresh check. A TCP connection alone never enables application changes. The Studio UI test testReadiness covers both package states, switching back to a previously checked unit, and unsupported-unit gating. No physical vehicle compatibility is implied.
 
@@ -66,3 +66,16 @@ Select NBT B in Overview, run a check and open Applications. Choose Remove… to
 - In a Debug build, --simulate-retained-package leaves the bundle installed. The app reports a failed removal and requires a new check. An identification failure instead leaves the outcome unknown.
 
 The Studio UI tests testRemoval, testRecovery and testRemovalStillInstalled exercise these cases. They use in-memory fixtures. Physical removal and bench validation remain outstanding.
+
+### NBT EVO demo
+
+Choose the generation in Overview, run a check, then open Applications. The fixture supplies the generation. Rust checks the EVO family and returns the simulated version. No physical software version is read.
+
+| Target | Initial setup | Expected behavior |
+|---|---|---|
+| EVO ID4 | Empty | Only the ID4 CarPlay and Android Auto bundle is available. |
+| EVO ID5 | No working CarPlay or factory HUD | Advanced Settings and Android Auto require the CarPlay toggle and a new check. HUD Plus remains blocked. |
+| EVO ID6 | Working CarPlay, factory HUD, Advanced Settings installed | Remove Advanced Settings before selecting Android Auto, or vice versa. HUD Plus has a separate inventory entry. ID6 Apps is an external Windows handoff. |
+| NBT EVO | Unknown generation | No application actions. |
+
+These are example equipment configurations. The presence of a factory HUD is not implied by an iDrive version. The local inventory tracks package presence only. HUD preferences, external installers and physical installation are outside this demo. The UI tests testEvoVariants and testReadiness cover generation checks, incompatible packages, unknown versions and target changes.

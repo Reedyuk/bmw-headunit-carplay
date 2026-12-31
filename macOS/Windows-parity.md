@@ -41,10 +41,10 @@
 | Original NBT | BMW online services (`app-nbt-online`) | `online-fix`, `online-undo` | Apply or undo online services repair | Gap | G1985, R768 |
 | NBT EVO | Turn SSH on (once per car) (`app-evo-ssh`) | `evo-ssh` | Hand off to an external access utility | External | G1991, R456 |
 | NBT EVO | Turn SSH on (until restart) (`app-evo-bavssh`) | `bav-ssh` | Open the temporary-session client | External | G1999, R456 |
-| NBT EVO | CarPlay Advanced Settings (`app-evo-cpa`) | `install`, `uninstall` | Manage advanced CarPlay settings on ID5/6 | Gap | G2006, R456 |
-| NBT EVO | Android Auto (`app-evo-aa`) | `install`, `uninstall` with `--android-auto` | Manage Android Auto on ID5/6 | Gap | G2010, R506 |
-| NBT EVO | NBT Evo ID4 (iDrive 4 only) (`app-evo-id4`) | `install`, `uninstall` with `--app id4` | Manage the ID4-specific bundle independently of ID5/6 | Gap | G2016, R482 |
-| NBT EVO | HUD Plus (`app-evo-hud`) | `install`, `uninstall` with `--app hudplus` | Add or remove HUD Plus while preserving settings | Gap | G2024, R529 |
+| NBT EVO | CarPlay Advanced Settings (`app-evo-cpa`) | `install`, `uninstall` | Manage advanced CarPlay settings on ID5/6 | Demo · testEvoVariants | G2006, R456 |
+| NBT EVO | Android Auto (`app-evo-aa`) | `install`, `uninstall` with `--android-auto` | Manage Android Auto on ID5/6 | Demo · testEvoVariants | G2010, R506 |
+| NBT EVO | NBT Evo ID4 (iDrive 4 only) (`app-evo-id4`) | `install`, `uninstall` with `--app id4` | Manage the ID4-specific bundle independently of ID5/6 | Demo · testEvoVariants | G2016, R482 |
+| NBT EVO | HUD Plus (`app-evo-hud`) | `install`, `uninstall` with `--app hudplus` | Add or remove HUD Plus while preserving settings | Demo · testEvoVariants | G2024, R529 |
 | NBT EVO | ID6 Apps (pick yours) (`app-evo-id6`) | `id6-installer` | Open the external ID6 app selector | External | G2030, R529 |
 | EntryNav2 | Android Auto (`app-en-aa`) | `install`, `uninstall` | Manage Android Auto on EntryNav2 | Gap | G2036, R412 |
 | EntryNav2 | Apple CarPlay (`app-en-cp`) | `install`, `uninstall` with `--carplay` | Manage CarPlay on EntryNav2 | Gap | G2040, R433 |
@@ -80,6 +80,10 @@
 | CIC ID3 and USB | Android Auto | `cic-stick` (optional `--newest`) | Prepare selected Android Auto release and report unsupported versions | Gap | G912, R650 |
 | CIC ID3 and USB | Android Auto rollback | — | Refer to the external uninstaller | External · separate from CarPlay removal | G1035, R650 |
 | CIC ID3 and USB | Read result | `cic-result` (CarPlay uses `--carplay`) | Display the unit-generated installation report or explain missing results | Gap | G995, R650 |
+
+## EVO follow-up to the baseline
+
+[Mac #12](https://github.com/Reedyuk/bmw-headunit-carplay/issues/12) adds demo coverage in [testEvoVariants](UITests/Flow.swift). ID4 uses a separate bundle. ID5 and ID6 share prerequisite and mutual exclusion checks. HUD Plus is simulated with and without factory equipment. External utilities remain unavailable. No physical EVO hardware was tested.
 
 ## Cross-check and remaining work
 

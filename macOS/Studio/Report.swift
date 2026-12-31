@@ -14,7 +14,7 @@ enum LinkStatus: String {
 
 enum Report: Identifiable {
     case wired(LinkStatus, adapters: Int, simulated: Bool)
-    case demo(target: DemoTarget, connected: Bool, check: CheckState, interrupted: Bool, verifiedInstallation: Bool?)
+    case demo(target: DemoTarget, connected: Bool, check: CheckState, interrupted: Bool, verifiedInstallation: Set<DemoPackage>?)
 
     var id: String { text }
 
@@ -31,7 +31,11 @@ enum Report: Identifiable {
             lines.append(connected ? "Connection: Connected" : "Connection: Disconnected")
             lines.append("Check: \(check.rawValue)")
             if interrupted { lines.append("Last operation: Outcome unknown") }
-            if let installed { lines.append(installed ? "CarPlay + Android Auto: Installed" : "CarPlay + Android Auto: Absent") }
+            if let installed {
+                for package in target.catalog {
+                    lines.append(package.rawValue + (installed.contains(package) ? ": Installed" : ": Absent"))
+                }
+            }
         }
         return lines.joined(separator: "\n")
     }

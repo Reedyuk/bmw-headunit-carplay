@@ -308,3 +308,52 @@ extension Flow {
         XCTAssertTrue(window.staticTexts["Installed"].exists)
     }
 }
+
+extension Flow {
+    @MainActor func testEvoVariants() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let window = app.windows.firstMatch
+        let click = buttonClicker(in: window)
+        func select(_ name: String) {
+            app.typeKey("1", modifierFlags: .command)
+            click(name)
+            XCTAssertFalse(window.buttons["Open Applications"].exists)
+            click("Run check")
+            click("Open Applications")
+        }
+        select("EVO ID4")
+        XCTAssertTrue(window.staticTexts["NBT Evo ID4"].exists)
+        XCTAssertFalse(window.staticTexts["CarPlay Advanced Settings"].exists)
+        click("Install…")
+        click("Confirm")
+        XCTAssertTrue(window.staticTexts["Installation verified"].waitForExistence(timeout: 5))
+        select("EVO ID5")
+        XCTAssertTrue(window.staticTexts["Requires working CarPlay"].firstMatch.exists)
+        XCTAssertFalse(window.buttons["Install…"].exists)
+        XCTAssertFalse(window.staticTexts["NBT Evo ID4"].exists)
+        XCTAssertTrue(window.staticTexts["Requires factory HUD"].exists)
+        app.typeKey("1", modifierFlags: .command)
+        window.checkBoxes.firstMatch.click()
+        XCTAssertFalse(window.buttons["Open Applications"].exists)
+        click("Run check")
+        click("Open Applications")
+        XCTAssertTrue(window.buttons["Install Android Auto"].exists)
+        XCTAssertTrue(window.buttons["Install CarPlay Advanced Settings"].exists)
+        select("EVO ID6")
+        XCTAssertTrue(window.staticTexts["Remove CarPlay Advanced Settings first"].exists)
+        XCTAssertTrue(window.staticTexts["HUD Plus"].exists)
+        click("Install HUD Plus")
+        click("Confirm")
+        XCTAssertTrue(window.buttons["Remove HUD Plus"].waitForExistence(timeout: 5))
+        click("Remove CarPlay Advanced Settings")
+        click("Remove package")
+        XCTAssertTrue(window.staticTexts["Removal verified"].waitForExistence(timeout: 5))
+        click("Install Android Auto")
+        click("Confirm")
+        XCTAssertTrue(window.staticTexts["Remove Android Auto first"].waitForExistence(timeout: 5))
+        select("EVO ID4")
+        XCTAssertTrue(window.staticTexts["Installed"].exists)
+    }
+}
