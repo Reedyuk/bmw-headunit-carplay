@@ -112,3 +112,45 @@ extension Flow {
         XCTAssertTrue(window.buttons["Connect"].isEnabled)
     }
 }
+
+extension Flow {
+    @MainActor func testReport() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--simulate-enet"]
+        app.launch()
+        let window = app.windows.firstMatch
+        window.buttons["Manual ENET"].click()
+        let target = window.textFields["Target IPv4"]
+        target.click()
+        target.typeText("token=private123")
+        window.buttons["Preview report"].click()
+        let preview = app.staticTexts["reportBody"].firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 3))
+        let text = try XCTUnwrap(preview.value as? String)
+        XCTAssertTrue(text.contains("Disconnected"))
+        XCTAssertFalse(text.contains("private123"))
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func chooseFolder() {
+            app.typeKey("g", modifierFlags: [.command, .shift])
+            app.typeText(folder.path)
+            app.typeKey(.return, modifierFlags: [])
+        }
+        let export = app.buttons["Export report…"].firstMatch
+        export.click()
+        XCTAssertTrue(app.buttons["Save"].firstMatch.waitForExistence(timeout: 5))
+        chooseFolder()
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["Save cancelled"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
+        export.click()
+        XCTAssertTrue(app.buttons["Save"].firstMatch.waitForExistence(timeout: 5))
+        chooseFolder()
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["Report saved"].firstMatch.waitForExistence(timeout: 5))
+        let saved = try String(contentsOf: folder.appendingPathComponent("Headunit Report.txt"), encoding: .utf8)
+        XCTAssertEqual(saved, text)
+    }
+}

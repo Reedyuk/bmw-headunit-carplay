@@ -55,7 +55,6 @@ struct Dashboard: View {
     @Binding var manual: Bool
     @State private var page: Page? = .overview
     @State private var connected = true
-    private enum CheckState { case idle, running, passed, failed }
     @State private var check: CheckState = .idle
     @State private var installed = false
     @State private var interrupted = false
@@ -145,6 +144,7 @@ struct Dashboard: View {
             Button("Manage applications") { page = .apps }
         case .diagnostics:
             controls
+            ReportButton(report: .demo(connected: connected, check: check, interrupted: interrupted, installed: installed))
             Text("Session history").font(.headline)
             ForEach(log.indices.reversed(), id: \.self) { index in Text(log[index]) }
         case .tools:

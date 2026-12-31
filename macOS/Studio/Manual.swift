@@ -4,7 +4,7 @@ import Network
 @MainActor final class WiredLink: ObservableObject {
     @Published private(set) var adapters: [String] = []
     @Published var selection = ""
-    @Published private(set) var message = "Disconnected"
+    @Published private(set) var status: LinkStatus = .disconnected
     @Published private(set) var active = false
     private let monitor = NWPathMonitor(requiredInterfaceType: .wiredEthernet)
     private var interfaces: [NWInterface] = []
@@ -43,12 +43,12 @@ import Network
         adapters = [selection]
     }
 
-    func stop(_ reason: String = "Disconnected") {
+    func stop(_ reason: LinkStatus = .disconnected) {
         timeout?.cancel()
         connection?.cancel()
         connection = nil
         active = false
-        message = reason
+        status = reason
     }
 
     func close() {
@@ -61,7 +61,7 @@ import Network
             Task { @MainActor in
                 guard let self, let link, self.connection === link else { return }
                 if complete || error != nil {
-                    self.stop("Connection ended")
+                    self.stop(.ended)
                 } else {
                     self.observeClosure(link)
                 }
@@ -71,9 +71,9 @@ import Network
 
     private func handleFailure(_ error: NWError, denied: Bool) {
         if case .posix(let code) = error, code == .EPERM || code == .EACCES {
-            stop("Access denied")
+            stop(.denied)
         } else {
-            stop(denied ? "Access denied" : "Connection unavailable • Check the cable and address")
+            stop(denied ? .denied : .unavailable)
         }
     }
 
@@ -85,7 +85,7 @@ import Network
                 handleFailure(.posix(.EACCES), denied: false)
             } else {
                 active = true
-                message = "TCP connected"
+                status = .connected
             }
             return
         }
@@ -95,14 +95,14 @@ import Network
         let link = NWConnection(host: .ipv4(address), port: port, using: parameters)
         connection = link
         active = true
-        message = "Connecting…"
+        status = .connecting
         link.stateUpdateHandler = { [weak self, weak link] state in
             Task { @MainActor in
                 guard let self, let link, self.connection === link else { return }
                 switch state {
                 case .ready:
                     self.timeout?.cancel()
-                    self.message = "TCP connected"
+                    self.status = .connected
                     self.observeClosure(link)
                 case .waiting(let error), .failed(let error):
                     self.handleFailure(error, denied: link.currentPath?.unsatisfiedReason == .localNetworkDenied)
@@ -113,7 +113,7 @@ import Network
         timeout = Task { [weak self, weak link] in
             try? await Task.sleep(for: .seconds(8))
             guard !Task.isCancelled, let link, self?.connection === link else { return }
-            self?.stop("Connection timed out")
+            self?.stop(.timeout)
         }
         link.start(queue: .main)
     }
@@ -207,7 +207,7 @@ struct Manual: View {
                 }
             }.disabled(link.active)
             Section {
-                LabeledContent("Status") { Text(link.message) }
+                LabeledContent("Status") { Text(link.status.rawValue) }
                 HStack {
                     if link.active {
                         Button("Disconnect") { link.stop() }
@@ -220,6 +220,7 @@ struct Manual: View {
                         }.disabled(address == nil || link.adapters.isEmpty || (UInt16(port) ?? 0) == 0)
                     }
                     Spacer()
+                    ReportButton(report: .wired(link.status, adapters: link.adapters.count, simulated: link.simulated))
                     Button("Return to demo") {
                         link.close()
                         manual = false

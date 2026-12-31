@@ -30,3 +30,11 @@ The probe ends on disconnect, peer closure or network failure. Incoming bytes ar
 Opening Manual ENET checks the Mac's existing Ethernet address cache for the fork's two default addresses (169.254.199.99 and 169.254.1.0). The app checks the selected wired interface every 15 seconds while idle and when you click Refresh. No network requests are sent by this lookup. Select an address or type one manually, then click Connect.
 
 A cached address can be stale or belong to a different device. The app cannot identify a model from the cache. New units with no cache entry and units at other addresses require manual entry. Changing interfaces clears the target. Refresh removes a vanished suggestion but keeps manual input.
+
+### Private diagnostic reports
+
+Choose Preview report in Demo mode under Diagnostics or in Manual ENET. Review the snapshot, then choose Export report… to save a UTF-8 text file. Cancel returns to the same preview. Close and reopen it to capture a newer state.
+
+Reports contain fixed connection and check states, the mode, and either the wired adapter count or simulated application status. They exclude addresses, adapter names, credentials, identifiers, raw logs and typed input. No upload or internet access is required. Choose a local folder for an offline copy.
+
+The Studio UI test testReport enters a fake secret, checks the preview, cancels a save in an empty temporary folder, then compares the exported file with the preview.
