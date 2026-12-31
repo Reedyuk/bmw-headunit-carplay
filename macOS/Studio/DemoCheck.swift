@@ -6,7 +6,18 @@ enum DemoTarget: String, CaseIterable {
     var fixture: String { self == .evo ? "demo-evo" : "demo-nbt" }
 }
 
-enum CheckState: String { case idle, running, passed, unsupported, failed }
+enum CheckState: String {
+    case idle, running, passed, unsupported, failed
+    case installing, removing, verifying, installed, removed, unverified
+
+    var busy: Bool {
+        self == .running || self == .installing || self == .removing || self == .verifying
+    }
+
+    var verified: Bool {
+        self == .passed || self == .installed || self == .removed
+    }
+}
 
 enum DemoCheck {
     enum Result { case nbt, unsupported }

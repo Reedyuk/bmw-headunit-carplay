@@ -59,7 +59,7 @@ struct Dashboard: View {
     @State private var target: DemoTarget = .first
     @State private var packages: Set<DemoTarget> = [.second]
     private var installed: Bool { packages.contains(target) }
-    private var ready: Bool { connected && check == .passed && target != .evo }
+    private var ready: Bool { connected && check.verified && target != .evo }
     @State private var interrupted = false
     @State private var confirming = false
     @State private var interruptNext = false
@@ -69,6 +69,12 @@ struct Dashboard: View {
     @State private var failNext = CommandLine.arguments.contains("--fail-first-check")
 
     var status: String {
+        if check == .installing { return "Installing simulated package…" }
+        if check == .removing { return "Removing simulated package…" }
+        if check == .verifying { return "Verifying simulated package…" }
+        if check == .installed { return "Installation verified" }
+        if check == .removed { return "Removal verified" }
+        if check == .unverified { return "Outcome unknown • Run a fresh check" }
         if check == .running { return "Checking head unit…" }
         if check == .unsupported { return "Unsupported for original NBT actions" }
         if check == .failed { return "Check failed • Try again" }
@@ -103,6 +109,10 @@ struct Dashboard: View {
                     }
                     .padding(26).foregroundStyle(.white)
                     .background(LinearGradient(colors: [Color(red: 0.03, green: 0.11, blue: 0.23), .blue], startPoint: .leading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18))
+                    if check.busy && check != .running {
+                        ProgressView(value: check == .verifying ? 2 : 1, total: 3)
+                            .accessibilityLabel(status)
+                    }
                     content
                     Divider()
                     Text("Demo only. All changes stay in this window. No vehicle is contacted.")
@@ -120,7 +130,7 @@ struct Dashboard: View {
         .alert("Simulate CarPlay + Android Auto " + (installed ? "removal?" : "installation?"), isPresented: $confirming) {
             Button("Cancel", role: .cancel) {}
             Button("Confirm") { change() }
-        } message: { Text("Target: " + target.rawValue + " (simulated)") }
+        } message: { Text("Target: " + target.rawValue + " (simulated). Only this demo session will change.") }
     }
 
     @ViewBuilder var content: some View {
@@ -137,12 +147,12 @@ struct Dashboard: View {
                         connected = true
                         log.append(unit.rawValue + " selected • Check required")
                     }
-                    .disabled(check == .running || target == unit)
+                    .disabled(check.busy || target == unit)
                 }
             }
             Text(check == .unsupported ? "Select NBT A or NBT B and run a new check." : "Check the selected unit to see its simulated applications.")
             controls
-            Button("Manual ENET") { manual = true }.disabled(check == .running)
+            Button("Manual ENET") { manual = true }.disabled(check.busy)
             Text("Leaving Demo mode clears this simulated session.").foregroundStyle(.secondary)
         case .apps:
             HStack {
@@ -152,7 +162,7 @@ struct Dashboard: View {
                     Text(installed ? "Installed" : "Available")
                     Button(installed ? "Remove…" : "Install…") { confirming = true }
                         .buttonStyle(.borderedProminent)
-                } else { Button("Review connection") { page = .overview } }
+                } else if !check.busy { Button("Review connection") { page = .overview } }
             }
             if ready {
                 Label("Wireless support is included. A compatible USB Wi-Fi adapter is required.", systemImage: "wifi")
@@ -169,7 +179,7 @@ struct Dashboard: View {
             Text("Session history").font(.headline)
             ForEach(log.indices.reversed(), id: \.self) { index in Text(log[index]) }
         case .tools:
-            Toggle("Interrupt the next simulated installation or removal", isOn: $interruptNext)
+            Toggle("Interrupt the next simulated installation or removal", isOn: $interruptNext).disabled(check.busy)
             Text("After an interruption, reconnect and run a new check to verify the result.")
             Button("Reset demo") {
                 connected = true
@@ -180,7 +190,7 @@ struct Dashboard: View {
                 interruptNext = false
                 log = ["Demo reset"]
                 page = .overview
-            }.disabled(check == .running)
+            }.disabled(check.busy)
         case .settings:
             Picker("Appearance", selection: $dark) {
                 Text("System").tag(nil as Bool?)
@@ -198,13 +208,13 @@ struct Dashboard: View {
                     ProgressView().controlSize(.small)
                 }
                 Button("Run check", action: runCheck)
-                    .buttonStyle(.borderedProminent).disabled(check == .running)
+                    .buttonStyle(.borderedProminent).disabled(check.busy)
                 if ready { Button("Open Applications") { page = .apps } }
                 Button("Disconnect") {
                     connected = false
                     check = .idle
                     log.append("Disconnected")
-                }.disabled(check == .running)
+                }.disabled(check.busy)
             } else {
                 Button("Reconnect") {
                     connected = true
@@ -215,7 +225,7 @@ struct Dashboard: View {
     }
 
     func runCheck() {
-        guard check != .running, connected else { return }
+        guard !check.busy, connected else { return }
         check = .running
         let requested = target
         let fixture = failNext ? "demo-unknown" : requested.fixture
@@ -243,16 +253,42 @@ struct Dashboard: View {
 
     func change() {
         guard ready else { return }
-        if interruptNext {
-            interrupted = true
-            interruptNext = false
-            connected = false
-            check = .idle
-            log.append("Interrupted • Outcome unknown")
-            page = .overview
-        } else {
-            if installed { packages.remove(target) } else { packages.insert(target) }
-            log.append(installed ? "Installation verified" : "Removal verified")
+        let unit = target
+        let installing = !installed
+        let operation = installing ? "Installation" : "Removal"
+        check = installing ? .installing : .removing
+        log.append(unit.rawValue + " • " + operation + " started")
+        Task {
+            // Pace the in-memory simulation so both phases are visible.
+            try? await Task.sleep(for: .milliseconds(850))
+            guard connected, target == unit else { return }
+            if interruptNext {
+                interruptNext = false
+                interrupted = true
+                connected = false
+                check = .idle
+                log.append("Interrupted • Outcome unknown")
+                page = .overview
+                return
+            }
+            if installing { packages.insert(unit) } else { packages.remove(unit) }
+            check = .verifying
+            try? await Task.sleep(for: .milliseconds(650))
+            var fixture = unit.fixture
+            #if DEBUG
+            if CommandLine.arguments.contains("--fail-verification") { fixture = "demo-unknown" }
+            #endif
+            let result = try? await DemoCheck.run(fixture) {
+                log.append(unit.rawValue + " • Verifying package state")
+            }
+            guard connected, target == unit else { return }
+            guard result == .nbt, packages.contains(unit) == installing else {
+                check = .unverified
+                log.append(unit.rawValue + " • Verification failed")
+                return
+            }
+            check = installing ? .installed : .removed
+            log.append(unit.rawValue + " • " + operation + " verified")
         }
     }
 }

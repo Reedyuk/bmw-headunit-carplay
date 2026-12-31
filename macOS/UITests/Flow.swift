@@ -201,3 +201,61 @@ extension Flow {
         assertLocked()
     }
 }
+
+extension Flow {
+    @MainActor func testInstallation() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let window = app.windows.firstMatch
+        func click(_ title: String) {
+            let button = window.buttons[title].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 5), title)
+            button.click()
+        }
+        click("Run check")
+        click("Open Applications")
+        click("Install…")
+        click("Cancel")
+        XCTAssertTrue(window.staticTexts["Available"].exists)
+        app.typeKey("5", modifierFlags: .command)
+        window.checkBoxes.firstMatch.click()
+        app.typeKey("2", modifierFlags: .command)
+        click("Install…")
+        click("Confirm")
+        click("Reconnect")
+        click("Run check")
+        click("Open Applications")
+        click("Install…")
+        click("Confirm")
+        XCTAssertTrue(window.progressIndicators.firstMatch.waitForExistence(timeout: 2))
+        XCTAssertFalse(window.buttons["Install…"].exists)
+        XCTAssertTrue(window.staticTexts["Installation verified"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.staticTexts["Installed"].exists)
+    }
+}
+
+extension Flow {
+    @MainActor func testUnverifiedInstallation() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--fail-verification"]
+        app.launch()
+        let window = app.windows.firstMatch
+        func click(_ title: String) {
+            let button = window.buttons[title].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 5), title)
+            button.click()
+        }
+        click("Run check")
+        click("Open Applications")
+        click("Install…")
+        click("Confirm")
+        XCTAssertTrue(window.staticTexts["Outcome unknown • Run a fresh check"].waitForExistence(timeout: 5))
+        XCTAssertFalse(window.buttons["Remove…"].exists)
+        click("Review connection")
+        click("Run check")
+        click("Open Applications")
+        XCTAssertTrue(window.staticTexts["Installed"].exists)
+    }
+}
