@@ -38,3 +38,9 @@ Choose Preview report in Demo mode under Diagnostics or in Manual ENET. Review t
 Reports contain fixed connection and check states, the mode, and either the wired adapter count or simulated application status. They exclude addresses, adapter names, credentials, identifiers, raw logs and typed input. No upload or internet access is required. Choose a local folder for an offline copy.
 
 The Studio UI test testReport enters a fake secret, checks the preview, cancels a save in an empty temporary folder, then compares the exported file with the preview.
+
+### NBT readiness
+
+In Overview, run a check on NBT A to see CarPlay + Android Auto available, or NBT B to see the bundle installed. Simulated changes stay with the selected unit until the demo resets. Wireless support is bundled. Selecting NBT EVO demonstrates an unsupported result for original NBT actions.
+
+Each switch, disconnect or return from Manual ENET requires a fresh check. A TCP connection alone never enables application changes. The Studio UI test testReadiness covers both package states, switching back to a previously checked unit, and unsupported-unit gating. No physical vehicle compatibility is implied.

@@ -12,11 +12,9 @@ enum LinkStatus: String {
     case timeout = "Connection timed out"
 }
 
-enum CheckState: String { case idle, running, passed, failed }
-
 enum Report: Identifiable {
     case wired(LinkStatus, adapters: Int, simulated: Bool)
-    case demo(connected: Bool, check: CheckState, interrupted: Bool, installed: Bool)
+    case demo(target: DemoTarget, connected: Bool, check: CheckState, interrupted: Bool, installed: Bool)
 
     var id: String { text }
 
@@ -28,12 +26,12 @@ enum Report: Identifiable {
             lines.append("Wired adapters: \(count)")
             lines.append("Connection: \(status.rawValue)")
             lines.append("Head unit: Unverified")
-        case let .demo(connected, check, interrupted, installed):
-            lines.append("Mode: Demo • Simulated NBT")
+        case let .demo(target, connected, check, interrupted, installed):
+            lines.append("Mode: Demo • Simulated \(target.rawValue)")
             lines.append(connected ? "Connection: Connected" : "Connection: Disconnected")
             lines.append("Check: \(check.rawValue)")
             if interrupted { lines.append("Last operation: Outcome unknown") }
-            if check == .passed { lines.append(installed ? "CarPlay: Installed" : "CarPlay: Absent") }
+            if check == .passed { lines.append(installed ? "CarPlay + Android Auto: Installed" : "CarPlay + Android Auto: Absent") }
         }
         return lines.joined(separator: "\n")
     }

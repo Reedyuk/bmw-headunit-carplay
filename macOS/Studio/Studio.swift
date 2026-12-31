@@ -56,17 +56,21 @@ struct Dashboard: View {
     @State private var page: Page? = .overview
     @State private var connected = true
     @State private var check: CheckState = .idle
-    @State private var installed = false
+    @State private var target: DemoTarget = .first
+    @State private var packages: Set<DemoTarget> = [.second]
+    private var installed: Bool { packages.contains(target) }
+    private var ready: Bool { connected && check == .passed && target != .evo }
     @State private var interrupted = false
     @State private var confirming = false
     @State private var interruptNext = false
     @State private var dark: Bool? = nil
-    @State private var log = ["Demo started • NBT connected"]
+    @State private var log = ["Demo started • NBT A connected"]
 
     @State private var failNext = CommandLine.arguments.contains("--fail-first-check")
 
     var status: String {
         if check == .running { return "Checking head unit…" }
+        if check == .unsupported { return "Unsupported for original NBT actions" }
         if check == .failed { return "Check failed • Try again" }
         if interrupted { return connected ? "Reconnected • Check again to verify" : "Outcome unknown • Reconnect and check again" }
         if !connected { return "Disconnected" }
@@ -91,7 +95,7 @@ struct Dashboard: View {
                         Image(systemName: "car.side.fill").font(.system(size: 52))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 7) {
-                            Text("BMW NBT · iDrive 4").font(.title2.bold())
+                            Text("BMW " + target.rawValue).font(.title2.bold())
                             Text(status)
                             Text("Simulated ENET connection").opacity(0.8)
                         }
@@ -113,38 +117,55 @@ struct Dashboard: View {
         }
         .frame(minWidth: 800, minHeight: 540)
         .preferredColorScheme(dark.map { $0 ? .dark : .light })
-        .alert("Simulate CarPlay " + (installed ? "removal?" : "installation?"), isPresented: $confirming) {
+        .alert("Simulate CarPlay + Android Auto " + (installed ? "removal?" : "installation?"), isPresented: $confirming) {
             Button("Cancel", role: .cancel) {}
             Button("Confirm") { change() }
-        } message: { Text("Target: demo NBT · iDrive 4") }
+        } message: { Text("Target: " + target.rawValue + " (simulated)") }
     }
 
     @ViewBuilder var content: some View {
         switch page ?? .overview {
         case .overview:
-            Text("Getting started").font(.title2.bold())
-            Text("Check the simulated head unit, then open Applications to manage CarPlay.")
+            HStack {
+                Text("Demo target").font(.headline)
+                ForEach(DemoTarget.allCases, id: \.self) { unit in
+                    Button(unit.rawValue) {
+                        target = unit
+                        check = .idle
+                        interrupted = false
+                        interruptNext = false
+                        connected = true
+                        log.append(unit.rawValue + " selected • Check required")
+                    }
+                    .disabled(check == .running || target == unit)
+                }
+            }
+            Text(check == .unsupported ? "Select NBT A or NBT B and run a new check." : "Check the selected unit to see its simulated applications.")
             controls
             Button("Manual ENET") { manual = true }.disabled(check == .running)
             Text("Leaving Demo mode clears this simulated session.").foregroundStyle(.secondary)
         case .apps:
             HStack {
-                Label("Apple CarPlay", systemImage: "car.fill").font(.headline)
+                Label("CarPlay + Android Auto", systemImage: "car.fill").font(.headline)
                 Spacer()
-                if check == .passed {
+                if ready {
                     Text(installed ? "Installed" : "Available")
                     Button(installed ? "Remove…" : "Install…") { confirming = true }
                         .buttonStyle(.borderedProminent)
                 } else { Button("Review connection") { page = .overview } }
             }
+            if ready {
+                Label("Wireless support is included. A compatible USB Wi-Fi adapter is required.", systemImage: "wifi")
+                    .foregroundStyle(.secondary)
+            }
         case .configuration:
             Text("Head unit configuration").font(.headline)
-            LabeledContent("Generation", value: "Original NBT")
-            LabeledContent("CarPlay", value: check == .passed ? (installed ? "Enabled" : "Inactive") : "Check required")
+            LabeledContent("Generation", value: target == .evo ? "NBT EVO" : "Original NBT")
+            LabeledContent("CarPlay + Android Auto", value: ready ? (installed ? "Installed" : "Available") : status)
             Button("Manage applications") { page = .apps }
         case .diagnostics:
             controls
-            ReportButton(report: .demo(connected: connected, check: check, interrupted: interrupted, installed: installed))
+            ReportButton(report: .demo(target: target, connected: connected, check: check, interrupted: interrupted, installed: installed))
             Text("Session history").font(.headline)
             ForEach(log.indices.reversed(), id: \.self) { index in Text(log[index]) }
         case .tools:
@@ -153,7 +174,8 @@ struct Dashboard: View {
             Button("Reset demo") {
                 connected = true
                 check = .idle
-                installed = false
+                packages = [.second]
+                target = .first
                 interrupted = false
                 interruptNext = false
                 log = ["Demo reset"]
@@ -177,7 +199,7 @@ struct Dashboard: View {
                 }
                 Button("Run check", action: runCheck)
                     .buttonStyle(.borderedProminent).disabled(check == .running)
-                if check == .passed { Button("Open Applications") { page = .apps } }
+                if ready { Button("Open Applications") { page = .apps } }
                 Button("Disconnect") {
                     connected = false
                     check = .idle
@@ -195,16 +217,23 @@ struct Dashboard: View {
     func runCheck() {
         guard check != .running, connected else { return }
         check = .running
-        let fixture = failNext ? "demo-unknown" : "demo-nbt"
+        let requested = target
+        let fixture = failNext ? "demo-unknown" : requested.fixture
         failNext = false
         Task {
             do {
-                try await DemoCheck.run(fixture) {
+                let result = try await DemoCheck.run(fixture) {
                     log.append("Identifying head unit")
+                }
+                guard connected, target == requested else { return }
+                guard result == .nbt, requested != .evo else {
+                    check = .unsupported
+                    log.append(requested.rawValue + " • Unsupported for original NBT actions")
+                    return
                 }
                 check = .passed
                 interrupted = false
-                log.append(installed ? "Verified • CarPlay installed" : "Verified • CarPlay absent")
+                log.append(requested.rawValue + (installed ? " • Package installed" : " • Package available"))
             } catch {
                 check = .failed
                 log.append("Could not verify the simulated head unit")
@@ -213,7 +242,7 @@ struct Dashboard: View {
     }
 
     func change() {
-        guard connected && check == .passed else { return }
+        guard ready else { return }
         if interruptNext {
             interrupted = true
             interruptNext = false
@@ -222,7 +251,7 @@ struct Dashboard: View {
             log.append("Interrupted • Outcome unknown")
             page = .overview
         } else {
-            installed.toggle()
+            if installed { packages.remove(target) } else { packages.insert(target) }
             log.append(installed ? "Installation verified" : "Removal verified")
         }
     }

@@ -1,9 +1,18 @@
 import Foundation
 
+enum DemoTarget: String, CaseIterable {
+    case first = "NBT A", second = "NBT B", evo = "NBT EVO"
+
+    var fixture: String { self == .evo ? "demo-evo" : "demo-nbt" }
+}
+
+enum CheckState: String { case idle, running, passed, unsupported, failed }
+
 enum DemoCheck {
+    enum Result { case nbt, unsupported }
     enum Failure: Error { case invalidResponse }
 
-    static func run(_ fixture: String, progress: @MainActor () -> Void) async throws {
+    static func run(_ fixture: String, progress: @MainActor () -> Void) async throws -> Result {
         guard let url = Bundle.main.url(forAuxiliaryExecutable: "studio-check") else {
             throw Failure.invalidResponse
         }
@@ -16,21 +25,24 @@ enum DemoCheck {
         defer { if process.isRunning { process.terminate() } }
 
         var identified = false
-        var complete = false
+        var result: Result?
         for try await line in output.fileHandleForReading.bytes.lines {
             switch line {
             case "progress:identify" where !identified:
                 identified = true
                 await progress()
-            case "result:nbt" where identified && !complete:
-                complete = true
+            case "result:nbt" where identified && result == nil:
+                result = .nbt
+            case "result:unsupported" where identified && result == nil:
+                result = .unsupported
             default:
                 throw Failure.invalidResponse
             }
         }
         process.waitUntilExit()
-        guard complete, process.terminationStatus == 0 else {
+        guard let result, process.terminationStatus == 0 else {
             throw Failure.invalidResponse
         }
+        return result
     }
 }

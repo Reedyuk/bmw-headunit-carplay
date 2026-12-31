@@ -154,3 +154,41 @@ extension Flow {
         XCTAssertEqual(saved, text)
     }
 }
+
+extension Flow {
+    @MainActor func testReadiness() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let window = app.windows.firstMatch
+        func click(_ title: String) {
+            let button = window.buttons[title].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 4), title)
+            button.click()
+        }
+        func assertLocked() {
+            app.typeKey("2", modifierFlags: .command)
+            XCTAssertTrue(window.buttons["Review connection"].waitForExistence(timeout: 3))
+            XCTAssertFalse(window.buttons["Install…"].exists)
+            XCTAssertFalse(window.buttons["Remove…"].exists)
+            click("Review connection")
+        }
+        click("Run check")
+        click("Open Applications")
+        XCTAssertTrue(window.staticTexts["Available"].exists)
+        app.typeKey("1", modifierFlags: .command)
+        click("NBT B")
+        assertLocked()
+        click("Run check")
+        click("Open Applications")
+        XCTAssertTrue(window.staticTexts["Installed"].exists)
+        XCTAssertTrue(window.buttons["Remove…"].exists)
+        app.typeKey("1", modifierFlags: .command)
+        click("NBT EVO")
+        click("Run check")
+        XCTAssertTrue(window.staticTexts["Unsupported for original NBT actions"].waitForExistence(timeout: 4))
+        assertLocked()
+        click("NBT A")
+        assertLocked()
+    }
+}
