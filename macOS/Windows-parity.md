@@ -42,15 +42,15 @@
 | NBT EVO | Turn SSH on (once per car) (`app-evo-ssh`) | `evo-ssh` | Hand off to an external access utility | External | G1991, R456 |
 | NBT EVO | Turn SSH on (until restart) (`app-evo-bavssh`) | `bav-ssh` | Open the temporary-session client | External | G1999, R456 |
 | NBT EVO | CarPlay Advanced Settings (`app-evo-cpa`) | `install`, `uninstall` | Manage advanced CarPlay settings on ID5/6 | Gap | G2006, R456 |
-| NBT EVO | Android Auto (`app-evo-aa`) | `install`, `uninstall` | Manage Android Auto on ID5/6 | Gap | G2010, R506 |
-| NBT EVO | NBT Evo ID4 (iDrive 4 only) (`app-evo-id4`) | `install`, `uninstall` | Manage the ID4-specific bundle independently of ID5/6 | Gap | G2016, R482 |
-| NBT EVO | HUD Plus (`app-evo-hud`) | `install`, `uninstall` | Add or remove HUD Plus while preserving settings | Gap | G2024, R529 |
+| NBT EVO | Android Auto (`app-evo-aa`) | `install`, `uninstall` with `--android-auto` | Manage Android Auto on ID5/6 | Gap | G2010, R506 |
+| NBT EVO | NBT Evo ID4 (iDrive 4 only) (`app-evo-id4`) | `install`, `uninstall` with `--app id4` | Manage the ID4-specific bundle independently of ID5/6 | Gap | G2016, R482 |
+| NBT EVO | HUD Plus (`app-evo-hud`) | `install`, `uninstall` with `--app hudplus` | Add or remove HUD Plus while preserving settings | Gap | G2024, R529 |
 | NBT EVO | ID6 Apps (pick yours) (`app-evo-id6`) | `id6-installer` | Open the external ID6 app selector | External | G2030, R529 |
 | EntryNav2 | Android Auto (`app-en-aa`) | `install`, `uninstall` | Manage Android Auto on EntryNav2 | Gap | G2036, R412 |
-| EntryNav2 | Apple CarPlay (`app-en-cp`) | `install`, `uninstall` | Manage CarPlay on EntryNav2 | Gap | G2040, R433 |
-| EntryNav2 | BoostDeck (`app-en-boost`) | `install`, `uninstall` | Manage the boost display | Gap | G2045, R529 |
-| EntryNav2 | ShiftDeck (`app-en-shift`) | `install`, `uninstall` | Manage the shift display | Gap | G2050, R529 |
-| EntryNav2 | Engine Fault Codes (`app-en-codes`) | `install`, `uninstall` | Manage the fault-code viewer | Gap | G2054, R529 |
+| EntryNav2 | Apple CarPlay (`app-en-cp`) | `install`, `uninstall` with `--carplay` | Manage CarPlay on EntryNav2 | Gap | G2040, R433 |
+| EntryNav2 | BoostDeck (`app-en-boost`) | `install`, `uninstall` with `--app boostdeck` | Manage the boost display | Gap | G2045, R529 |
+| EntryNav2 | ShiftDeck (`app-en-shift`) | `install`, `uninstall` with `--app shiftdeck` | Manage the shift display | Gap | G2050, R529 |
+| EntryNav2 | Engine Fault Codes (`app-en-codes`) | `install`, `uninstall` with `--app engine-codes` | Manage the fault-code viewer | Gap | G2054, R529 |
 | MGU ID7/8 | 1. Turn SSH on (once per car) (`app-mgu-ssh`) | `mgu-ssh` | Hand off to an external access utility | External | G2059, R558 |
 | MGU ID7/8 | 2. mgu Store (every app below) (`app-mgu-store`) | `mgu-first-install`, `mgu-uninstall` | Launch the store installer or removal flow | External | G2069, R558 |
 | MGU ID7/8 | Redline, G-Force, timers, dyno (`app-mgu-redline`) | — | Listed for selection in the in-car store | External · no Mac store catalog | G2078, R558 |
@@ -74,18 +74,18 @@
 | Radxa and network | Set up board | `radxa-setup` | Configure the bridge and report restart | Gap | G824, R375 |
 | Radxa and network | Board diagnostics | `radxa-check` | Read board and bridge status | Gap | G828, R375 |
 | USB or microSD | Restore media | `stick-normal` | Return selected media to an empty standard volume | Gap | G807, R768 |
-| CIC ID3 and USB | First CarPlay installation | `cic-stick` | Prepare first-install media for the selected CIC variant | Gap | G906, R596 |
+| CIC ID3 and USB | First CarPlay installation | `cic-stick` with `--carplay` | Prepare first-install media for the selected CIC variant | Gap | G906, R596 |
 | CIC ID3 and USB | CarPlay update | `cic-update` | Prepare update media for an existing installation | Gap | G978, R596 |
 | CIC ID3 and USB | CarPlay removal | `cic-remove` | Prepare removal media and distinguish it from update media | Gap | G1042, R596 |
-| CIC ID3 and USB | Android Auto | `cic-stick` | Prepare selected Android Auto release and report unsupported versions | Gap | G912, R650 |
+| CIC ID3 and USB | Android Auto | `cic-stick` (optional `--newest`) | Prepare selected Android Auto release and report unsupported versions | Gap | G912, R650 |
 | CIC ID3 and USB | Android Auto rollback | — | Refer to the external uninstaller | External · separate from CarPlay removal | G1035, R650 |
-| CIC ID3 and USB | Read result | `cic-result` | Display the unit-generated installation report or explain missing results | Gap | G995, R650 |
+| CIC ID3 and USB | Read result | `cic-result` (CarPlay uses `--carplay`) | Display the unit-generated installation report or explain missing results | Gap | G995, R650 |
 
 ## Cross-check and remaining work
 
 The tables cover 27 catalog IDs and 31 distinct public action names. Shared verbs are counted once. The four internal Windows media helpers (`sd-write`, `sd-wifi`, `sd-clear`, `sd-empty`) belong to card preparation and restoration, not four additional user workflows. See [media dispatch](../src/sdcard.rs) and C2537.
 
-- The README usage block at R304 is illustrative. The parser at C1428 accepts more actions than the help at C2550, including `radxa-make`. G773 exposes that workflow. The CLI also routes package variants through a shared pair of actions. Compare C1435–1462 with the catalog before counting variants.
+- The README usage block at R304 is illustrative. The parser at C1428 accepts more actions than the help at C2550, including `radxa-make`. G773 exposes that workflow. The CLI also routes package variants through a shared pair of actions. G543–577 and C1435–1462 distinguish selectors from verbs. The GUI also supplies the family guard `--for` where applicable. For package changes the default on EVO ID5/6 is CarPlay Advanced Settings and on EntryNav2 it is Android Auto. Read-only checks can infer the installed variant (C2232, C2250).
 - The EVO ID5/6 CarPlay settings and Android Auto options require existing CarPlay and are mutually exclusive. ID4 has a distinct implementation. Track them separately in [#12](https://github.com/Reedyuk/bmw-headunit-carplay/issues/12). EntryNav2 has its own two package variants and three extra apps in [#13](https://github.com/Reedyuk/bmw-headunit-carplay/issues/13).
 - [#14](https://github.com/Reedyuk/bmw-headunit-carplay/issues/14) covers CIC media. A prepared stick is not evidence of a successful vehicle installation. Record the result from the unit independently.
 - [#15](https://github.com/Reedyuk/bmw-headunit-carplay/issues/15) should account for remaining tools, the [remote companion](../car-link/src/main.rs), external installer availability and in-car handoffs. [#17](https://github.com/Reedyuk/bmw-headunit-carplay/issues/17) covers Mac updates. Keep [#6](https://github.com/Reedyuk/bmw-headunit-carplay/issues/6) open for live detection and [#8](https://github.com/Reedyuk/bmw-headunit-carplay/issues/8), [#9](https://github.com/Reedyuk/bmw-headunit-carplay/issues/9), [#10](https://github.com/Reedyuk/bmw-headunit-carplay/issues/10) open for physical NBT validation.
