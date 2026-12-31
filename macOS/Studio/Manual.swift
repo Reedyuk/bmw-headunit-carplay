@@ -5,7 +5,7 @@ import Network
     @Published private(set) var adapters: [String] = []
     @Published var selection = ""
     @Published private(set) var status: LinkStatus = .disconnected
-    @Published private(set) var active = false
+    var active: Bool { status == .connecting || status == .connected }
     private let monitor = NWPathMonitor(requiredInterfaceType: .wiredEthernet)
     private var interfaces: [NWInterface] = []
     private var connection: NWConnection?
@@ -47,7 +47,6 @@ import Network
         timeout?.cancel()
         connection?.cancel()
         connection = nil
-        active = false
         status = reason
     }
 
@@ -84,7 +83,6 @@ import Network
                 denyFirst = false
                 handleFailure(.posix(.EACCES), denied: false)
             } else {
-                active = true
                 status = .connected
             }
             return
@@ -94,7 +92,6 @@ import Network
         parameters.requiredInterface = adapter
         let link = NWConnection(host: .ipv4(address), port: port, using: parameters)
         connection = link
-        active = true
         status = .connecting
         link.stateUpdateHandler = { [weak self, weak link] state in
             Task { @MainActor in
