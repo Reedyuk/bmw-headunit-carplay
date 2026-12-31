@@ -1,0 +1,192 @@
+import SwiftUI
+
+@main struct Studio: App {
+    var body: some Scene {
+        WindowGroup("BMW Headunit Studio") { Dashboard() }
+            .defaultSize(width: 960, height: 640)
+            .commands { NavigationCommands() }
+    }
+}
+
+extension FocusedValues {
+    @Entry var navigate: ((Page) -> Void)?
+}
+
+struct NavigationCommands: Commands {
+    @FocusedValue(\.navigate) var navigate
+
+    var body: some Commands {
+        CommandMenu("Navigate") {
+            ForEach(Array(Page.allCases.enumerated()), id: \.offset) { index, item in
+                Button(item.rawValue) { navigate?(item) }
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
+                    .disabled(navigate == nil)
+            }
+        }
+    }
+}
+
+enum Page: String, CaseIterable {
+    case overview = "Overview", apps = "Applications", configuration = "Configuration"
+    case diagnostics = "Diagnostics", tools = "Tools", settings = "Settings"
+
+    var icon: String {
+        switch self {
+        case .overview: "car.side"
+        case .apps: "square.grid.2x2"
+        case .configuration: "slider.horizontal.3"
+        case .diagnostics: "waveform.path.ecg"
+        case .tools: "wrench.and.screwdriver"
+        case .settings: "gearshape"
+        }
+    }
+}
+
+struct Dashboard: View {
+    @State private var page: Page? = .overview
+    @State private var connected = true
+    @State private var checked = false
+    @State private var installed = false
+    @State private var interrupted = false
+    @State private var confirming = false
+    @State private var interruptNext = false
+    @State private var dark: Bool? = nil
+    @State private var log = ["Demo started • NBT connected"]
+
+    var status: String {
+        if interrupted { return "Outcome unknown • Reconnect and check again" }
+        if !connected { return "Disconnected" }
+        return checked ? "Check passed" : "Connected • Check required"
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            List(Page.allCases, id: \.self, selection: $page) { item in
+                Label(item.rawValue, systemImage: item.icon).tag(item)
+            }
+            .navigationSplitViewColumnWidth(min: 185, ideal: 210)
+            .safeAreaInset(edge: .bottom) {
+                Label("Demo mode", systemImage: "play.circle.fill")
+                    .foregroundStyle(.blue).padding()
+            }
+        } detail: {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    Text((page ?? .overview).rawValue).font(.largeTitle.bold()).accessibilityIdentifier("pageHeading").accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 20) {
+                        Image(systemName: "car.side.fill").font(.system(size: 52))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text("BMW NBT · iDrive 4").font(.title2.bold())
+                            Text(status)
+                            Text("Simulated ENET connection").opacity(0.8)
+                        }
+                        Spacer()
+                    }
+                    .padding(26).foregroundStyle(.white)
+                    .background(LinearGradient(colors: [Color(red: 0.03, green: 0.11, blue: 0.23), .blue], startPoint: .leading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18))
+                    content
+                    Divider()
+                    Text("Demo only. All changes stay in this window. No vehicle is contacted.")
+                        .foregroundStyle(.secondary)
+                }.padding(32).frame(maxWidth: 840, alignment: .leading)
+            }
+            .navigationTitle("BMW Headunit Studio")
+        }
+        .focusedSceneValue(\.navigate, { page = $0 })
+        .onChange(of: status) { _, message in
+            AccessibilityNotification.Announcement(message).post()
+        }
+        .frame(minWidth: 800, minHeight: 540)
+        .preferredColorScheme(dark.map { $0 ? .dark : .light })
+        .alert("Simulate CarPlay " + (installed ? "removal?" : "installation?"), isPresented: $confirming) {
+            Button("Cancel", role: .cancel) {}
+            Button("Confirm") { change() }
+        } message: { Text("Target: demo NBT · iDrive 4") }
+    }
+
+    @ViewBuilder var content: some View {
+        switch page ?? .overview {
+        case .overview:
+            Text("Getting started").font(.title2.bold())
+            Text("Check the simulated head unit, then open Applications to manage CarPlay.")
+            controls
+        case .apps:
+            HStack {
+                Label("Apple CarPlay", systemImage: "car.fill").font(.headline)
+                Spacer()
+                if checked {
+                    Text(installed ? "Installed" : "Available")
+                    Button(installed ? "Remove…" : "Install…") { confirming = true }
+                        .buttonStyle(.borderedProminent)
+                } else { Button("Review connection") { page = .overview } }
+            }
+        case .configuration:
+            Text("Head unit configuration").font(.headline)
+            LabeledContent("Generation", value: "Original NBT")
+            LabeledContent("CarPlay", value: checked ? (installed ? "Enabled" : "Inactive") : "Check required")
+            Button("Manage applications") { page = .apps }
+        case .diagnostics:
+            controls
+            Text("Session history").font(.headline)
+            ForEach(log.indices.reversed(), id: \.self) { index in Text(log[index]) }
+        case .tools:
+            Toggle("Interrupt the next simulated installation or removal", isOn: $interruptNext)
+            Text("After an interruption, reconnect and run a new check to verify the result.")
+            Button("Reset demo") {
+                connected = true
+                checked = false
+                installed = false
+                interrupted = false
+                interruptNext = false
+                log = ["Demo reset"]
+                page = .overview
+            }
+        case .settings:
+            Picker("Appearance", selection: $dark) {
+                Text("System").tag(nil as Bool?)
+                Text("Light").tag(Optional(false))
+                Text("Dark").tag(Optional(true))
+            }.pickerStyle(.segmented)
+            Text("Updates are unavailable in this offline prototype.")
+        }
+    }
+
+    var controls: some View {
+        HStack {
+            if connected {
+                Button("Run check") {
+                    checked = true
+                    interrupted = false
+                    log.append(installed ? "Verified • CarPlay installed" : "Verified • CarPlay absent")
+                }.buttonStyle(.borderedProminent)
+                if checked { Button("Open Applications") { page = .apps } }
+                Button("Disconnect") {
+                    connected = false
+                    checked = false
+                    log.append("Disconnected")
+                }
+            } else {
+                Button("Reconnect") {
+                    connected = true
+                    log.append("Reconnected • Check required")
+                }.buttonStyle(.borderedProminent)
+            }
+        }
+    }
+
+    func change() {
+        guard connected && checked else { return }
+        if interruptNext {
+            interrupted = true
+            interruptNext = false
+            connected = false
+            checked = false
+            log.append("Interrupted • Outcome unknown")
+            page = .overview
+        } else {
+            installed.toggle()
+            log.append(installed ? "Installation verified" : "Removal verified")
+        }
+    }
+}

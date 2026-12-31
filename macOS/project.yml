@@ -1,0 +1,32 @@
+name: BMW Headunit Studio
+targets:
+  BMW Headunit Studio:
+    type: application
+    platform: macOS
+    deploymentTarget: "15.0"
+    sources: [Studio]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.reedyuk.headunitstudio
+      GENERATE_INFOPLIST_FILE: YES
+      ARCHS: arm64
+      SWIFT_VERSION: "5.0"
+      ENABLE_APP_SANDBOX: YES
+  StudioUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    deploymentTarget: "15.0"
+    sources: [UITests]
+    dependencies:
+      - target: BMW Headunit Studio
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: com.reedyuk.studio.tests
+      TEST_TARGET_NAME: BMW Headunit Studio
+      SWIFT_VERSION: "5.0"
+schemes:
+  Studio:
+    build:
+      targets:
+        BMW Headunit Studio: all
+    test:
+      targets: [StudioUITests]
