@@ -19,3 +19,9 @@ Run from this directory on an unlocked Mac.
 cargo test --locked --manifest-path engine/Cargo.toml
 xcodebuild -scheme Studio -destination 'platform=macOS,arch=arm64' CODE_SIGN_IDENTITY=- test
 ```
+
+## Report verification for #22
+
+Run `sh Checks/reports.sh` from macOS. The check compares both saved reports with exact expected text. It checks a disconnected snapshot with zero adapters, absent findings, a private marker and address submitted to the Rust importer, and a write to an invalid destination.
+
+On the Apple silicon development Mac the report check passed, all 11 Rust tests passed, and Release and build-for-testing succeeded. Xcode timed out enabling UI automation on both attempts. Save-panel cancellation and the real file-picker workflow remain unverified for this revision. No live head-unit or Windows binary tests were performed.
