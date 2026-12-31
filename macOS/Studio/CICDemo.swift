@@ -26,14 +26,23 @@ private enum CICWorkflow: String, CaseIterable {
     }
 }
 
-private enum CICReport: String, CaseIterable {
+private enum CICReport: String {
     case success = "Success"
     case unsupported = "Unsupported software"
     case missing = "Missing report"
     case incomplete = "Incomplete operation"
 
+    case absent = "Nothing to remove"
+    case partial = "Partial removal"
+
+    static func options(for workflow: CICWorkflow) -> [Self] {
+        workflow == .remove ? [.success, .absent, .partial, .missing] : [.success, .unsupported, .missing, .incomplete]
+    }
+
     func outcome(for workflow: CICWorkflow) -> String {
         switch self {
+        case .absent: "CarPlay was already absent"
+        case .partial: "CarPlay was not fully removed"
         case .success: workflow.success
         case .unsupported: "Unsupported CIC software"
         case .missing: "No report found • Outcome unknown"
@@ -70,7 +79,7 @@ struct CICDemo: View {
             }
             Divider()
             Picker("Simulated report", selection: $report) {
-                ForEach(CICReport.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                ForEach(CICReport.options(for: workflow), id: \.self) { Text($0.rawValue).tag($0) }
             }
             .accessibilityIdentifier("Simulated report")
             .disabled(prepared == nil)
