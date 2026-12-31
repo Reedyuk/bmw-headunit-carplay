@@ -45,7 +45,8 @@ enum Page: String, CaseIterable {
 struct Dashboard: View {
     @State private var page: Page? = .overview
     @State private var connected = true
-    @State private var checked = false
+    private enum CheckState { case idle, running, passed, failed }
+    @State private var check: CheckState = .idle
     @State private var installed = false
     @State private var interrupted = false
     @State private var confirming = false
@@ -53,16 +54,14 @@ struct Dashboard: View {
     @State private var dark: Bool? = nil
     @State private var log = ["Demo started • NBT connected"]
 
-    @State private var checking = false
-    @State private var failed = false
     @State private var failNext = CommandLine.arguments.contains("--fail-first-check")
 
     var status: String {
-        if checking { return "Checking head unit…" }
-        if failed { return "Check failed • Try again" }
+        if check == .running { return "Checking head unit…" }
+        if check == .failed { return "Check failed • Try again" }
         if interrupted { return connected ? "Reconnected • Check again to verify" : "Outcome unknown • Reconnect and check again" }
         if !connected { return "Disconnected" }
-        return checked ? "Check passed" : "Connected • Check required"
+        return check == .passed ? "Check passed" : "Connected • Check required"
     }
 
     var body: some View {
@@ -121,7 +120,7 @@ struct Dashboard: View {
             HStack {
                 Label("Apple CarPlay", systemImage: "car.fill").font(.headline)
                 Spacer()
-                if checked {
+                if check == .passed {
                     Text(installed ? "Installed" : "Available")
                     Button(installed ? "Remove…" : "Install…") { confirming = true }
                         .buttonStyle(.borderedProminent)
@@ -130,7 +129,7 @@ struct Dashboard: View {
         case .configuration:
             Text("Head unit configuration").font(.headline)
             LabeledContent("Generation", value: "Original NBT")
-            LabeledContent("CarPlay", value: checked ? (installed ? "Enabled" : "Inactive") : "Check required")
+            LabeledContent("CarPlay", value: check == .passed ? (installed ? "Enabled" : "Inactive") : "Check required")
             Button("Manage applications") { page = .apps }
         case .diagnostics:
             controls
@@ -140,15 +139,14 @@ struct Dashboard: View {
             Toggle("Interrupt the next simulated installation or removal", isOn: $interruptNext)
             Text("After an interruption, reconnect and run a new check to verify the result.")
             Button("Reset demo") {
-                failed = false
                 connected = true
-                checked = false
+                check = .idle
                 installed = false
                 interrupted = false
                 interruptNext = false
                 log = ["Demo reset"]
                 page = .overview
-            }.disabled(checking)
+            }.disabled(check == .running)
         case .settings:
             Picker("Appearance", selection: $dark) {
                 Text("System").tag(nil as Bool?)
@@ -162,18 +160,17 @@ struct Dashboard: View {
     var controls: some View {
         HStack {
             if connected {
-                if checking {
+                if check == .running {
                     ProgressView().controlSize(.small)
                 }
                 Button("Run check", action: runCheck)
-                    .buttonStyle(.borderedProminent).disabled(checking)
-                if checked { Button("Open Applications") { page = .apps } }
+                    .buttonStyle(.borderedProminent).disabled(check == .running)
+                if check == .passed { Button("Open Applications") { page = .apps } }
                 Button("Disconnect") {
                     connected = false
-                    checked = false
-                    failed = false
+                    check = .idle
                     log.append("Disconnected")
-                }.disabled(checking)
+                }.disabled(check == .running)
             } else {
                 Button("Reconnect") {
                     connected = true
@@ -184,35 +181,32 @@ struct Dashboard: View {
     }
 
     func runCheck() {
-        guard !checking, connected else { return }
-        checking = true
-        checked = false
-        failed = false
+        guard check != .running, connected else { return }
+        check = .running
         let fixture = failNext ? "demo-unknown" : "demo-nbt"
         failNext = false
         Task {
-            defer { checking = false }
             do {
                 try await DemoCheck.run(fixture) {
                     log.append("Identifying head unit")
                 }
-                checked = true
+                check = .passed
                 interrupted = false
                 log.append(installed ? "Verified • CarPlay installed" : "Verified • CarPlay absent")
             } catch {
-                failed = true
+                check = .failed
                 log.append("Could not verify the simulated head unit")
             }
         }
     }
 
     func change() {
-        guard connected && checked else { return }
+        guard connected && check == .passed else { return }
         if interruptNext {
             interrupted = true
             interruptNext = false
             connected = false
-            checked = false
+            check = .idle
             log.append("Interrupted • Outcome unknown")
             page = .overview
         } else {

@@ -10,7 +10,7 @@ enum DemoCheck {
         let process = Process()
         let output = Pipe()
         process.executableURL = url
-        process.arguments = [fixture]
+        process.arguments = [fixture == "demo-nbt" && CommandLine.arguments.contains("--slow-check") ? "demo-slow" : fixture]
         process.standardOutput = output
         try process.run()
         defer { if process.isRunning { process.terminate() } }

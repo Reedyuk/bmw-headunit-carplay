@@ -46,7 +46,7 @@ extension Flow {
 extension Flow {
     @MainActor func testFailedCheckAllowsRetry() {
         let app = XCUIApplication()
-        app.launchArguments = ["--fail-first-check"]
+        app.launchArguments = ["--fail-first-check", "--slow-check"]
         app.launch()
         app.typeKey("4", modifierFlags: .command)
         let window = app.windows.firstMatch
@@ -54,7 +54,10 @@ extension Flow {
         XCTAssertTrue(window.staticTexts["Check failed • Try again"].firstMatch.waitForExistence(timeout: 3))
         XCTAssertFalse(window.buttons["Open Applications"].exists)
         window.buttons["Run check"].click()
-        XCTAssertTrue(window.buttons["Open Applications"].waitForExistence(timeout: 3))
-        XCTAssertTrue(window.staticTexts["Identifying head unit"].firstMatch.exists)
+        let events = window.staticTexts.matching(NSPredicate(format: "value == %@ OR label == %@", "Identifying head unit", "Identifying head unit"))
+        XCTAssertTrue(events.element(boundBy: 1).waitForExistence(timeout: 2))
+        XCTAssertFalse(window.buttons["Open Applications"].exists)
+        XCTAssertFalse(window.buttons["Run check"].isEnabled)
+        XCTAssertTrue(window.buttons["Open Applications"].waitForExistence(timeout: 6))
     }
 }
