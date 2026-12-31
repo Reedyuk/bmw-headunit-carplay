@@ -2,7 +2,7 @@ import SwiftUI
 
 @main struct Studio: App {
     var body: some Scene {
-        WindowGroup("BMW Headunit Studio") { Dashboard() }
+        WindowGroup("BMW Headunit Studio") { StudioWindow() }
             .defaultSize(width: 960, height: 640)
             .commands { NavigationCommands() }
     }
@@ -42,7 +42,17 @@ enum Page: String, CaseIterable {
     }
 }
 
+struct StudioWindow: View {
+    @State private var manual = false
+
+    var body: some View {
+        if manual { Manual(manual: $manual) }
+        else { Dashboard(manual: $manual) }
+    }
+}
+
 struct Dashboard: View {
+    @Binding var manual: Bool
     @State private var page: Page? = .overview
     @State private var connected = true
     private enum CheckState { case idle, running, passed, failed }
@@ -116,6 +126,8 @@ struct Dashboard: View {
             Text("Getting started").font(.title2.bold())
             Text("Check the simulated head unit, then open Applications to manage CarPlay.")
             controls
+            Button("Manual ENET") { manual = true }.disabled(check == .running)
+            Text("Leaving Demo mode clears this simulated session.").foregroundStyle(.secondary)
         case .apps:
             HStack {
                 Label("Apple CarPlay", systemImage: "car.fill").font(.headline)

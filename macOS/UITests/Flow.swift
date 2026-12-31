@@ -61,3 +61,30 @@ extension Flow {
         XCTAssertTrue(window.buttons["Open Applications"].waitForExistence(timeout: 6))
     }
 }
+
+extension Flow {
+    @MainActor func testManualConnection() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--simulate-enet"]
+        app.launch()
+        let window = app.windows.firstMatch
+        window.buttons["Run check"].click()
+        XCTAssertTrue(window.buttons["Open Applications"].waitForExistence(timeout: 5))
+        window.buttons["Manual ENET"].click()
+        XCTAssertTrue(window.staticTexts["No wired adapter available"].waitForExistence(timeout: 3))
+        window.buttons["Attach test adapter"].click()
+        let address = window.textFields["Target IPv4"]
+        address.click()
+        address.typeText("192.168.1.10")
+        window.buttons["Connect"].click()
+        XCTAssertTrue(window.staticTexts["Access denied"].waitForExistence(timeout: 3))
+        window.buttons["Connect"].click()
+        XCTAssertTrue(window.buttons["Disconnect"].waitForExistence(timeout: 3))
+        window.buttons["Disconnect"].click()
+        XCTAssertTrue(window.buttons["Connect"].isEnabled)
+        window.buttons["Return to demo"].click()
+        XCTAssertTrue(window.buttons["Run check"].waitForExistence(timeout: 3))
+        XCTAssertFalse(window.buttons["Open Applications"].exists)
+    }
+}

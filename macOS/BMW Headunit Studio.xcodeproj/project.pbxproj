@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		48C6EC16D8A6B564B3C3683F /* Manual.swift in Sources */ = {isa = PBXBuildFile; fileRef = BABC6EC608C9C0AFD60142FC /* Manual.swift */; };
 		606D463F0CAE3121EBD2D5E5 /* Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30EB3125342D05185BC3C8A0 /* Studio.swift */; };
 		73B0BAF43154417AE6368CDE /* Flow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B4A85F5FC08582B0C03A766 /* Flow.swift */; };
 		F71CE325D2A3F7F880648ED9 /* DemoCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 507E006F02C3DE8843E31CF2 /* DemoCheck.swift */; };
@@ -27,6 +28,7 @@
 		30EB3125342D05185BC3C8A0 /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Studio.swift; sourceTree = "<group>"; };
 		3B4A85F5FC08582B0C03A766 /* Flow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flow.swift; sourceTree = "<group>"; };
 		507E006F02C3DE8843E31CF2 /* DemoCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoCheck.swift; sourceTree = "<group>"; };
+		BABC6EC608C9C0AFD60142FC /* Manual.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Manual.swift; sourceTree = "<group>"; };
 		CA94FB0F888AEB9A1FF74FF4 /* BMW Headunit Studio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BMW Headunit Studio.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -52,6 +54,7 @@
 			isa = PBXGroup;
 			children = (
 				507E006F02C3DE8843E31CF2 /* DemoCheck.swift */,
+				BABC6EC608C9C0AFD60142FC /* Manual.swift */,
 				30EB3125342D05185BC3C8A0 /* Studio.swift */,
 			);
 			path = Studio;
@@ -175,6 +178,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F71CE325D2A3F7F880648ED9 /* DemoCheck.swift in Sources */,
+				48C6EC16D8A6B564B3C3683F /* Manual.swift in Sources */,
 				606D463F0CAE3121EBD2D5E5 /* Studio.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -259,7 +263,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to the wired head unit address you enter to check TCP connectivity.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -316,7 +322,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to the wired head unit address you enter to check TCP connectivity.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

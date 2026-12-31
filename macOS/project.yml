@@ -11,6 +11,8 @@ targets:
       ARCHS: arm64
       SWIFT_VERSION: "5.0"
       ENABLE_APP_SANDBOX: YES
+      ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
+      INFOPLIST_KEY_NSLocalNetworkUsageDescription: Connect to the wired head unit address you enter to check TCP connectivity.
     postBuildScripts:
       - name: Compile and sign offline Rust check
         basedOnDependencyAnalysis: false

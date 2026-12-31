@@ -15,6 +15,12 @@ rustc --edition=2021 --test ../src/unit_kind.rs -o /tmp/studio-unit-tests
 /tmp/studio-unit-tests
 ```
 
-Run check launches the bundled studio-check helper with a fixed simulation fixture. It identifies the unit using the same log classifier as the Windows GUI. The helper sends progress:identify followed by result:nbt on separate lines. Only a successful exit with both events in order unlocks the simulated actions. Installed state lives in the current demo window. No vehicle connection is attempted.
+Run check launches the bundled studio-check helper with a fixed simulation fixture. It identifies the unit using the same log classifier as the Windows GUI. The helper sends progress:identify followed by result:nbt on separate lines. Only a successful exit with both events in order unlocks the simulated actions. Installed state lives in the current demo window. Demo mode never attempts a vehicle connection.
 
 Use the launch argument --fail-first-check to simulate an unknown unit. Verify that the first check fails and a retry restores access to Applications.
+
+## Manual ENET
+
+From Overview, choose Manual ENET to leave the simulated session. Select a wired interface and enter the private or link-local IPv4 address and TCP port for your equipment. The editable port starts at 6801. Only Connect attempts a connection. The check uses the selected interface and sends no application payload. TCP reachability does not establish head-unit identity or authorize changes.
+
+The probe ends on disconnect, peer closure or incoming data. Return to demo starts a new session. The debug-only --simulate-enet fixture exercises missing adapter, denial, retry and disconnect without using hardware.

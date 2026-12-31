@@ -1,0 +1,170 @@
+import SwiftUI
+import Network
+
+@MainActor final class WiredLink: ObservableObject {
+    @Published private(set) var adapters: [String] = []
+    @Published var selection = ""
+    @Published private(set) var message = "Disconnected"
+    @Published private(set) var active = false
+    private let monitor = NWPathMonitor(requiredInterfaceType: .wiredEthernet)
+    private var interfaces: [NWInterface] = []
+    private var connection: NWConnection?
+    private var timeout: Task<Void, Never>?
+    private var denyFirst = true
+    #if DEBUG
+    let simulated = CommandLine.arguments.contains("--simulate-enet")
+    #else
+    let simulated = false
+    #endif
+
+    func start() {
+        guard !simulated else { return }
+        monitor.pathUpdateHandler = { [weak self] path in
+            let wired = path.availableInterfaces.filter { $0.type == .wiredEthernet }
+            Task { @MainActor in
+                guard let self else { return }
+                self.interfaces = wired
+                self.adapters = wired.map(\.name)
+                if !self.adapters.contains(self.selection) {
+                    self.stop()
+                    self.selection = self.adapters.first ?? ""
+                }
+            }
+        }
+        monitor.start(queue: .main)
+    }
+
+    func attachFixture() {
+        guard simulated else { return }
+        selection = "Test Ethernet"
+        adapters = [selection]
+    }
+
+    func stop(_ reason: String = "Disconnected") {
+        timeout?.cancel()
+        connection?.cancel()
+        connection = nil
+        active = false
+        message = reason
+    }
+
+    func close() {
+        monitor.cancel()
+        stop()
+    }
+
+    func connect(_ address: IPv4Address, port: NWEndpoint.Port) {
+        guard !active else { return }
+        if simulated {
+            active = !denyFirst
+            message = denyFirst ? "Access denied" : "TCP connected"
+            denyFirst = false
+            return
+        }
+        guard let adapter = interfaces.first(where: { $0.name == selection }) else { return }
+        let parameters = NWParameters.tcp
+        parameters.requiredInterface = adapter
+        let link = NWConnection(host: .ipv4(address), port: port, using: parameters)
+        connection = link
+        active = true
+        message = "Connecting…"
+        link.stateUpdateHandler = { [weak self, weak link] state in
+            Task { @MainActor in
+                guard let self, let link, self.connection === link else { return }
+                switch state {
+                case .ready:
+                    self.timeout?.cancel()
+                    self.message = "TCP connected"
+                    link.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak self, weak link] _, _, _, _ in
+                        Task { @MainActor in
+                            guard let self, let link, self.connection === link else { return }
+                            self.stop("Connection ended")
+                        }
+                    }
+                case .waiting(let error), .failed(let error):
+                    if case .posix(let code) = error, code == .EPERM || code == .EACCES {
+                        self.stop("Access denied")
+                    } else if link.currentPath?.unsatisfiedReason == .localNetworkDenied {
+                        self.stop("Access denied")
+                    } else {
+                        self.stop("Connection unavailable • Check the cable and address")
+                    }
+                default: break
+                }
+            }
+        }
+        timeout = Task { [weak self, weak link] in
+            try? await Task.sleep(for: .seconds(8))
+            guard !Task.isCancelled, let link, self?.connection === link else { return }
+            self?.stop("Connection timed out")
+        }
+        link.start(queue: .main)
+    }
+}
+
+struct Manual: View {
+    @Binding var manual: Bool
+    @StateObject private var link = WiredLink()
+    @State private var target = ""
+    @State private var port = "6801"
+
+    private var address: IPv4Address? {
+        guard let ip = IPv4Address(target) else { return nil }
+        let bytes = Array(ip.rawValue)
+        guard bytes[0] == 10 || (bytes[0] == 172 && (16...31).contains(bytes[1]))
+            || bytes.prefix(2).elementsEqual([192, 168])
+            || bytes.prefix(2).elementsEqual([169, 254]) else { return nil }
+        return ip
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                Text("Manual ENET").font(.largeTitle.bold())
+                Text("Check one wired TCP endpoint. No commands are sent. A connection does not verify the head unit’s identity.")
+                if link.simulated && link.adapters.isEmpty {
+                    Button("Attach test adapter") { link.attachFixture() }
+                }
+            }
+            Section("Connection") {
+                if link.adapters.isEmpty {
+                    Text("No wired adapter available")
+                } else {
+                    Picker("Ethernet adapter", selection: $link.selection) {
+                        ForEach(link.adapters, id: \.self) { Text($0) }
+                    }
+                }
+                TextField("Target IPv4", text: $target, prompt: Text("Private or link-local address"))
+                    .accessibilityIdentifier("Target IPv4")
+                TextField("TCP port", text: $port)
+                if !target.isEmpty && address == nil {
+                    Text("Enter a private or link-local IPv4 address.")
+                }
+            }.disabled(link.active)
+            Section {
+                LabeledContent("Status") { Text(link.message) }
+                HStack {
+                    if link.active {
+                        Button("Disconnect") { link.stop() }
+                    } else {
+                        Button("Connect") {
+                            if let address, let number = UInt16(port), number > 0,
+                               let endpoint = NWEndpoint.Port(rawValue: number) {
+                                link.connect(address, port: endpoint)
+                            }
+                        }.disabled(address == nil || link.adapters.isEmpty || (UInt16(port) ?? 0) == 0)
+                    }
+                    Spacer()
+                    Button("Return to demo") {
+                        link.close()
+                        manual = false
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(minWidth: 800, minHeight: 540)
+        .onAppear { link.start() }
+        .onDisappear { link.close() }
+    }
+}
