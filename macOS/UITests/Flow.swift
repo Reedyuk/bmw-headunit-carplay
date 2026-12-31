@@ -203,16 +203,20 @@ extension Flow {
 }
 
 extension Flow {
+    @MainActor private func buttonClicker(in window: XCUIElement) -> (String) -> Void {
+        return { title in
+            let button = window.buttons[title].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 5), title)
+            button.click()
+        }
+    }
+
     @MainActor func testInstallation() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
         let window = app.windows.firstMatch
-        func click(_ title: String) {
-            let button = window.buttons[title].firstMatch
-            XCTAssertTrue(button.waitForExistence(timeout: 5), title)
-            button.click()
-        }
+        let click = buttonClicker(in: window)
         click("Run check")
         click("Open Applications")
         click("Install…")
@@ -242,11 +246,7 @@ extension Flow {
         app.launchArguments = ["--fail-verification"]
         app.launch()
         let window = app.windows.firstMatch
-        func click(_ title: String) {
-            let button = window.buttons[title].firstMatch
-            XCTAssertTrue(button.waitForExistence(timeout: 5), title)
-            button.click()
-        }
+        let click = buttonClicker(in: window)
         click("Run check")
         click("Open Applications")
         click("Install…")

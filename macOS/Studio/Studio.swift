@@ -272,23 +272,27 @@ struct Dashboard: View {
                 return
             }
             if installing { packages.insert(unit) } else { packages.remove(unit) }
-            check = .verifying
-            try? await Task.sleep(for: .milliseconds(650))
-            var fixture = unit.fixture
-            #if DEBUG
-            if CommandLine.arguments.contains("--fail-verification") { fixture = "demo-unknown" }
-            #endif
-            let result = try? await DemoCheck.run(fixture) {
-                log.append(unit.rawValue + " • Verifying package state")
-            }
-            guard connected, target == unit else { return }
-            guard result == .nbt, packages.contains(unit) == installing else {
-                check = .unverified
-                log.append(unit.rawValue + " • Verification failed")
-                return
-            }
-            check = installing ? .installed : .removed
-            log.append(unit.rawValue + " • " + operation + " verified")
+            await verifyChange(on: unit, installing: installing)
         }
+    }
+
+    private func verifyChange(on unit: DemoTarget, installing: Bool) async {
+        check = .verifying
+        try? await Task.sleep(for: .milliseconds(650))
+        var fixture = unit.fixture
+        #if DEBUG
+        if CommandLine.arguments.contains("--fail-verification") { fixture = "demo-unknown" }
+        #endif
+        let result = try? await DemoCheck.run(fixture) {
+            log.append(unit.rawValue + " • Verifying package state")
+        }
+        guard connected, target == unit else { return }
+        guard result == .nbt, packages.contains(unit) == installing else {
+            check = .unverified
+            log.append(unit.rawValue + " • Verification failed")
+            return
+        }
+        check = installing ? .installed : .removed
+        log.append(unit.rawValue + (installing ? " • Installation verified" : " • Removal verified"))
     }
 }
