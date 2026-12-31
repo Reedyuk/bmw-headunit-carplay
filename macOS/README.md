@@ -1,5 +1,7 @@
 # BMW Headunit Studio
 
+See the [Windows workflow inventory](Windows-parity.md) for supported Mac behaviors, demo coverage and remaining hardware validation.
+
 The offline demo requires an Apple silicon Mac running macOS 15 or later. To build it, install Xcode 26 and Rust stable. Open the checked-in Xcode project and select the Studio scheme. The build uses rustc from Homebrew, rustup or PATH. XcodeGen is only needed to regenerate the project after changing project.yml.
 
 Run the UI tests from this directory on an unlocked Mac.
