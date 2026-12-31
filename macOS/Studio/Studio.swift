@@ -54,7 +54,7 @@ struct Dashboard: View {
     @State private var log = ["Demo started • NBT connected"]
 
     var status: String {
-        if interrupted { return "Outcome unknown • Reconnect and check again" }
+        if interrupted { return connected ? "Reconnected • Check again to verify" : "Outcome unknown • Reconnect and check again" }
         if !connected { return "Disconnected" }
         return checked ? "Check passed" : "Connected • Check required"
     }
@@ -72,7 +72,7 @@ struct Dashboard: View {
         } detail: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    Text((page ?? .overview).rawValue).font(.largeTitle.bold()).accessibilityIdentifier("pageHeading").accessibilityAddTraits(.isHeader)
+                    Text((page ?? .overview).rawValue).font(.largeTitle.bold()).accessibilityIdentifier("heading-" + (page ?? .overview).rawValue).accessibilityAddTraits(.isHeader)
                     HStack(spacing: 20) {
                         Image(systemName: "car.side.fill").font(.system(size: 52))
                             .accessibilityHidden(true)

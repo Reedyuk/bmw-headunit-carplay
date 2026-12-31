@@ -6,8 +6,7 @@ final class Flow: XCTestCase {
         app.launch()
         for (index, title) in ["Overview", "Applications", "Configuration", "Diagnostics", "Tools", "Settings"].enumerated() {
             app.typeKey(String(index + 1), modifierFlags: .command)
-            XCTAssertTrue(app.staticTexts["pageHeading"].waitForExistence(timeout: 2))
-            XCTAssertEqual(app.staticTexts["pageHeading"].value as? String, title)
+            XCTAssertTrue(app.staticTexts["heading-" + title].waitForExistence(timeout: 2))
         }
     }
 }
@@ -18,7 +17,7 @@ extension Flow {
         let app = XCUIApplication()
         app.launch()
         func click(_ title: String) {
-            let button = app.buttons[title].firstMatch
+            let button = app.windows.firstMatch.buttons[title].firstMatch
             XCTAssertTrue(button.waitForExistence(timeout: 3), title)
             button.click()
         }
