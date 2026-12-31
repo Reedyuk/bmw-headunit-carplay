@@ -53,12 +53,37 @@ import Network
         stop()
     }
 
+    private func observeClosure(_ link: NWConnection) {
+        link.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self, weak link] _, _, complete, error in
+            Task { @MainActor in
+                guard let self, let link, self.connection === link else { return }
+                if complete || error != nil {
+                    self.stop("Connection ended")
+                } else {
+                    self.observeClosure(link)
+                }
+            }
+        }
+    }
+
+    private func handleFailure(_ error: NWError, denied: Bool) {
+        if case .posix(let code) = error, code == .EPERM || code == .EACCES {
+            stop("Access denied")
+        } else {
+            stop(denied ? "Access denied" : "Connection unavailable • Check the cable and address")
+        }
+    }
+
     func connect(_ address: IPv4Address, port: NWEndpoint.Port) {
         guard !active else { return }
         if simulated {
-            active = !denyFirst
-            message = denyFirst ? "Access denied" : "TCP connected"
-            denyFirst = false
+            if denyFirst {
+                denyFirst = false
+                handleFailure(.posix(.EACCES), denied: false)
+            } else {
+                active = true
+                message = "TCP connected"
+            }
             return
         }
         guard let adapter = interfaces.first(where: { $0.name == selection }) else { return }
@@ -75,20 +100,9 @@ import Network
                 case .ready:
                     self.timeout?.cancel()
                     self.message = "TCP connected"
-                    link.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak self, weak link] _, _, _, _ in
-                        Task { @MainActor in
-                            guard let self, let link, self.connection === link else { return }
-                            self.stop("Connection ended")
-                        }
-                    }
+                    self.observeClosure(link)
                 case .waiting(let error), .failed(let error):
-                    if case .posix(let code) = error, code == .EPERM || code == .EACCES {
-                        self.stop("Access denied")
-                    } else if link.currentPath?.unsatisfiedReason == .localNetworkDenied {
-                        self.stop("Access denied")
-                    } else {
-                        self.stop("Connection unavailable • Check the cable and address")
-                    }
+                    self.handleFailure(error, denied: link.currentPath?.unsatisfiedReason == .localNetworkDenied)
                 default: break
                 }
             }

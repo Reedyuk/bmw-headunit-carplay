@@ -23,4 +23,4 @@ Use the launch argument --fail-first-check to simulate an unknown unit. Verify t
 
 From Overview, choose Manual ENET to leave the simulated session. Select a wired interface and enter the private or link-local IPv4 address and TCP port for your equipment. The editable port starts at 6801. Only Connect attempts a connection. The check uses the selected interface and sends no application payload. TCP reachability does not establish head-unit identity or authorize changes.
 
-The probe ends on disconnect, peer closure or incoming data. Return to demo starts a new session. The debug-only --simulate-enet fixture exercises missing adapter, denial, retry and disconnect without using hardware.
+The probe ends on disconnect, peer closure or network failure. Incoming bytes are discarded. Return to demo starts a new session. The debug-only --simulate-enet fixture exercises missing adapter, denial, retry and disconnect without using hardware.
