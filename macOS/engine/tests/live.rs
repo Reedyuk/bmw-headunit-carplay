@@ -50,3 +50,31 @@ fn reads_actual_storage_report_and_rejects_unrelated_text() {
         serde_json::json!([])
     );
 }
+
+#[test]
+fn archive_preserves_controller_source_and_usb_error_precedence() {
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (name, content) in [
+        ("knob.log", "[MOST] opening 4.4\nlink=up"),
+        ("status.txt", "link=down"),
+        ("capture-2.log", "AA_STEP version exchange"),
+        ("capture-1.log", "AA_STEP ready"),
+        (
+            "slog.txt",
+            "Error on Control Transfer\nError on Control Transfer\nError on Control Transfer",
+        ),
+    ] {
+        zip.start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(content.as_bytes()).unwrap();
+    }
+    let result = run("inspect", &zip.finish().unwrap().into_inner());
+    assert_eq!(
+        result["findings"],
+        serde_json::json!([
+            "USB control transfer errors • 3",
+            "Android Auto • USB errors on the cable",
+            "iDrive • Controller link reported up"
+        ])
+    );
+}

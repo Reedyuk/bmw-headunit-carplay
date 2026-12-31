@@ -2,9 +2,24 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 @main struct Studio: App {
-    var body: some Scene {
-        WindowGroup("BMW Headunit Studio") { Manual() }.defaultSize(width: 920, height: 780).defaultLaunchBehavior(.presented)
+    @NSApplicationDelegateAdaptor(StudioDelegate.self) var delegate
+    var body: some Scene { Settings { EmptyView() } }
+}
+
+@MainActor final class StudioDelegate: NSObject, NSApplicationDelegate {
+    private var window: NSWindow?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let window = NSWindow(contentViewController: NSHostingController(rootView: Manual()))
+        window.title = "BMW Headunit Studio"
+        window.setContentSize(NSSize(width: 920, height: 780))
+        window.center()
+        window.isReleasedWhenClosed = false
+        self.window = window
+        window.makeKeyAndOrderFront(nil)
     }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
 enum Engine {

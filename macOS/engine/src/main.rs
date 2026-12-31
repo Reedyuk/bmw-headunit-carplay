@@ -60,9 +60,16 @@ mod diagnostics;
 #[allow(dead_code)]
 mod unit_kind;
 
-fn load_logs(data: Vec<u8>) -> io::Result<String> {
+use std::collections::BTreeMap;
+
+fn load_logs(data: Vec<u8>) -> io::Result<BTreeMap<String, String>> {
+    let mut logs = BTreeMap::new();
     if !data.starts_with(b"PK") {
-        return String::from_utf8(data).map_err(|_| io::ErrorKind::InvalidData.into());
+        logs.insert(
+            "plain".into(),
+            String::from_utf8(data).map_err(|_| io::ErrorKind::InvalidData)?,
+        );
+        return Ok(logs);
     }
     let mut archive = zip::ZipArchive::new(io::Cursor::new(data))?;
     if archive.len() > 512 {
@@ -94,26 +101,33 @@ fn load_logs(data: Vec<u8>) -> io::Result<String> {
             *current = (seq, index)
         }
     }
-    let mut bytes = Vec::new();
-    const LIMIT: usize = 32 * 1024 * 1024;
-    for (_, index) in selected.into_values() {
-        bytes.push(b'\n');
+    let mut remaining = 32 * 1024 * 1024;
+    for (key, (_, index)) in selected {
+        let mut bytes = Vec::new();
         archive
             .by_index(index)?
-            .take((LIMIT + 1 - bytes.len()) as u64)
+            .take(remaining + 1)
             .read_to_end(&mut bytes)?;
-        if bytes.len() > LIMIT {
-            return Err(io::ErrorKind::InvalidData.into());
-        }
+        remaining = remaining
+            .checked_sub(bytes.len() as u64)
+            .ok_or(io::ErrorKind::InvalidData)?;
+        logs.insert(key, String::from_utf8_lossy(&bytes).into_owned());
     }
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
+    Ok(logs)
 }
 
 fn inspect(data: Vec<u8>) -> io::Result<Value> {
     use diagnostics::*;
-    let log = load_logs(data)?;
+    let logs = load_logs(data)?;
+    let source = |key: &str| {
+        logs.get(key)
+            .or_else(|| logs.get("plain"))
+            .map(String::as_str)
+            .unwrap_or_default()
+    };
+    let log = source("overview.txt");
     let mut findings = Vec::<String>::new();
-    if let Some(unit) = unit_kind::unit_kind(&log) {
+    if let Some(unit) = unit_kind::unit_kind(log) {
         findings.push(format!("Unit pattern in log • {unit:?}"));
     } else if log.lines().any(|l| l.starts_with("QNX ")) {
         findings.push("QNX system information present".into());
@@ -139,21 +153,36 @@ fn inspect(data: Vec<u8>) -> io::Result<Value> {
             }
         }
     }
-    let errors = log.matches("Error on Control Transfer").count();
+    let errors = source("slog.txt")
+        .matches("Error on Control Transfer")
+        .count();
     if errors > 0 {
         findings.push(format!("USB control transfer errors • {errors}"))
     }
-    if log.contains("acp:") || log.contains("iPhone") || iphone_hint(&log, 0).is_some() {
-        if let Some(h) = iphone_hint(&log, errors) {
+    let phone = source("carplay");
+    if logs.contains_key("carplay")
+        || phone.contains("acp:")
+        || phone.contains("iPhone")
+        || iphone_hint(phone, 0).is_some()
+    {
+        if let Some(h) = iphone_hint(phone, errors) {
             findings.push(format!("CarPlay • {}", h.split(':').next().unwrap()));
         }
     }
-    if let Some(h) = android_hint(&log, &log, 0) {
-        findings.push(format!("Android Auto • {}", h.split(':').next().unwrap()));
+    let steps = source("capture");
+    let status = source("status.txt");
+    if steps.contains("AA_STEP")
+        || steps.contains("Protocol refused")
+        || status.contains("unsupported_device")
+    {
+        if let Some(h) = android_hint(steps, status, errors) {
+            findings.push(format!("Android Auto • {}", h.split(':').next().unwrap()));
+        }
     }
-    if knob_hint(&log).is_some() {
+    let knob = source("knob.log");
+    if knob_hint(knob).is_some() {
         findings.push("iDrive • Controller link problem recorded".into());
-    } else if knob_state(&log).is_some_and(|(_, state)| state == "up") {
+    } else if knob_state(knob).is_some_and(|(_, state)| state == "up") {
         findings.push("iDrive • Controller link reported up".into());
     }
     Ok(json!({"findings":findings}))
