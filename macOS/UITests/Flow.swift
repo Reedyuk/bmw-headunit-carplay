@@ -30,7 +30,7 @@ extension Flow {
         app.checkBoxes.firstMatch.click()
         app.typeKey("2", modifierFlags: .command)
         click("Remove…")
-        click("Confirm")
+        click("Remove package")
         click("Reconnect")
         click("Run check")
         click("Open Applications")
@@ -252,6 +252,55 @@ extension Flow {
         click("Install…")
         click("Confirm")
         XCTAssertTrue(window.staticTexts["Outcome unknown • Run a fresh check"].waitForExistence(timeout: 5))
+        XCTAssertFalse(window.buttons["Remove…"].exists)
+        click("Review connection")
+        click("Run check")
+        click("Open Applications")
+        XCTAssertTrue(window.staticTexts["Installed"].exists)
+    }
+}
+
+extension Flow {
+    @MainActor func testRemoval() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let window = app.windows.firstMatch
+        let click = buttonClicker(in: window)
+        click("NBT B")
+        click("Run check")
+        click("Open Applications")
+        click("Remove…")
+        XCTAssertTrue(window.staticTexts["Remove CarPlay + Android Auto from NBT B?"].firstMatch.waitForExistence(timeout: 3))
+        click("Cancel")
+        XCTAssertTrue(window.staticTexts["Installed"].exists)
+        click("Remove…")
+        click("Remove package")
+        XCTAssertTrue(window.staticTexts["Removal verified"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.staticTexts["Available"].exists)
+        XCTAssertFalse(window.buttons["Remove…"].exists)
+        app.typeKey("1", modifierFlags: .command)
+        click("Run check")
+        click("Open Applications")
+        XCTAssertTrue(window.buttons["Install…"].exists)
+    }
+}
+
+extension Flow {
+    @MainActor func testRemovalStillInstalled() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--simulate-retained-package"]
+        app.launch()
+        let window = app.windows.firstMatch
+        let click = buttonClicker(in: window)
+        click("NBT B")
+        click("Run check")
+        click("Open Applications")
+        click("Remove…")
+        click("Remove package")
+        XCTAssertTrue(window.staticTexts["Removal failed • Package still installed"].waitForExistence(timeout: 5))
+        XCTAssertFalse(window.buttons["Install…"].exists)
         XCTAssertFalse(window.buttons["Remove…"].exists)
         click("Review connection")
         click("Run check")

@@ -9,6 +9,7 @@ enum DemoTarget: String, CaseIterable {
 enum CheckState: String {
     case idle, running, passed, unsupported, failed
     case installing, removing, verifying, installed, removed, unverified
+    case retained = "Removal failed • Package still installed"
 
     var busy: Bool {
         self == .running || self == .installing || self == .removing || self == .verifying

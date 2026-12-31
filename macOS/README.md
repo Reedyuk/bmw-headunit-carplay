@@ -55,3 +55,12 @@ The demo rechecks the simulated unit type through Rust and compares its in-memor
 - Launch a Debug build with --fail-verification to simulate a failed identification after the package changes. Run a fresh check to recover the installed state.
 
 Studio UI tests testInstallation and testUnverifiedInstallation cover these paths. Physical installation and bench validation remain outstanding.
+
+### Simulated removal
+
+Select NBT B in Overview, run a check and open Applications. Choose Remove… to review the target and package. Cancel preserves the installed bundle. Remove package affects the selected demo unit only. After verification the package becomes available again. A new check reads the current session inventory.
+
+- Enable interruption in Tools before confirming to simulate losing the connection. Reconnect and check before trying another change.
+- In a Debug build, --simulate-retained-package leaves the bundle installed. The app reports a failed removal and requires a new check. An identification failure instead leaves the outcome unknown.
+
+The Studio UI tests testRemoval, testRecovery and testRemovalStillInstalled exercise these cases. They use in-memory fixtures. Physical removal and bench validation remain outstanding.

@@ -61,7 +61,16 @@ struct Dashboard: View {
     private var installed: Bool { packages.contains(target) }
     private var ready: Bool { connected && check.verified && target != .evo }
     @State private var interrupted = false
-    @State private var confirming = false
+    private struct PendingChange {
+        let target: DemoTarget
+        let installing: Bool
+
+        var title: String {
+            installing ? "Install CarPlay + Android Auto on " + target.rawValue + "?"
+                       : "Remove CarPlay + Android Auto from " + target.rawValue + "?"
+        }
+    }
+    @State private var pending: PendingChange?
     @State private var interruptNext = false
     @State private var dark: Bool? = nil
     @State private var log = ["Demo started • NBT A connected"]
@@ -74,6 +83,7 @@ struct Dashboard: View {
         if check == .verifying { return "Verifying simulated package…" }
         if check == .installed { return "Installation verified" }
         if check == .removed { return "Removal verified" }
+        if check == .retained { return check.rawValue }
         if check == .unverified { return "Outcome unknown • Run a fresh check" }
         if check == .running { return "Checking head unit…" }
         if check == .unsupported { return "Unsupported for original NBT actions" }
@@ -127,10 +137,20 @@ struct Dashboard: View {
         }
         .frame(minWidth: 800, minHeight: 540)
         .preferredColorScheme(dark.map { $0 ? .dark : .light })
-        .alert("Simulate CarPlay + Android Auto " + (installed ? "removal?" : "installation?"), isPresented: $confirming) {
+        .alert(pending?.title ?? "", isPresented: Binding(
+            get: { pending != nil },
+            set: { if !$0 { pending = nil } }
+        ), presenting: pending) { request in
             Button("Cancel", role: .cancel) {}
-            Button("Confirm") { change() }
-        } message: { Text("Target: " + target.rawValue + " (simulated). Only this demo session will change.") }
+            if request.installing {
+                Button("Confirm") { change(request) }
+            } else {
+                Button("Remove package", role: .destructive) { change(request) }
+            }
+        } message: { request in
+            Text(request.installing ? "Only this demo session will change."
+                 : "This removes both apps and bundled wireless support from this simulated unit. You can reinstall the package later.")
+        }
     }
 
     @ViewBuilder var content: some View {
@@ -160,7 +180,7 @@ struct Dashboard: View {
                 Spacer()
                 if ready {
                     Text(installed ? "Installed" : "Available")
-                    Button(installed ? "Remove…" : "Install…") { confirming = true }
+                    Button(installed ? "Remove…" : "Install…") { pending = PendingChange(target: target, installing: !installed) }
                         .buttonStyle(.borderedProminent)
                 } else if !check.busy { Button("Review connection") { page = .overview } }
             }
@@ -251,10 +271,10 @@ struct Dashboard: View {
         }
     }
 
-    func change() {
-        guard ready else { return }
-        let unit = target
-        let installing = !installed
+    private func change(_ request: PendingChange) {
+        guard ready, request.target == target, request.installing != installed else { return }
+        let unit = request.target
+        let installing = request.installing
         let operation = installing ? "Installation" : "Removal"
         check = installing ? .installing : .removing
         log.append(unit.rawValue + " • " + operation + " started")
@@ -271,9 +291,20 @@ struct Dashboard: View {
                 page = .overview
                 return
             }
-            if installing { packages.insert(unit) } else { packages.remove(unit) }
+            if installing {
+                packages.insert(unit)
+            } else {
+                simulateRemoval(from: unit)
+            }
             await verifyChange(on: unit, installing: installing)
         }
+    }
+
+    private func simulateRemoval(from unit: DemoTarget) {
+        #if DEBUG
+        if CommandLine.arguments.contains("--simulate-retained-package") { return }
+        #endif
+        packages.remove(unit)
     }
 
     private func verifyChange(on unit: DemoTarget, installing: Bool) async {
@@ -287,6 +318,11 @@ struct Dashboard: View {
             log.append(unit.rawValue + " • Verifying package state")
         }
         guard connected, target == unit else { return }
+        if result == .nbt, !installing, packages.contains(unit) {
+            check = .retained
+            log.append(unit.rawValue + " • " + check.rawValue)
+            return
+        }
         guard result == .nbt, packages.contains(unit) == installing else {
             check = .unverified
             log.append(unit.rawValue + " • Verification failed")
