@@ -39,7 +39,7 @@ import Network
 
     func attachFixture() {
         guard simulated else { return }
-        selection = "Test Ethernet"
+        selection = detectionFixture ? "en1" : "Test Ethernet"
         adapters = [selection]
     }
 
@@ -139,7 +139,7 @@ struct Manual: View {
                 let rows = link.detectionFixture && refresh == 0
                     ? "? (169.254.199.99) at 02:00:00:00:00:01 on en1 ifscope\n? (169.254.1.0) at 02:00:00:00:00:02 on en1 ifscope"
                     : "? (169.254.199.99) at (incomplete) on en1 ifscope\n? (169.254.1.0) at 02:00:00:00:00:02 on en2 ifscope"
-                results = Suggestions.defaults.filter { Suggestions.matchesCache(rows, address: $0, adapter: "en1") }
+                results = Suggestions.defaults.filter { Suggestions.matchesCache(rows, address: $0, adapter: adapter) }
             } else {
                 results = try await Suggestions.cached(on: adapter)
             }
