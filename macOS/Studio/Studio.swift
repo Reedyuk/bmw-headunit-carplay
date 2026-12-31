@@ -109,7 +109,7 @@ struct Diagnostics: View {
             }
             if busy { ProgressView() }
             if !message.isEmpty { Text(message) }
-            ForEach(findings, id: \.self) { Text($0) }
+            ForEach(findings, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
             if !findings.isEmpty {
                 HStack {
                     Button("Clear") { findings = [] }

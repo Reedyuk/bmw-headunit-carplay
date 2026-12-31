@@ -1,3 +1,4 @@
+mod recovery;
 use nix::ifaddrs::getifaddrs;
 use nix::net::if_::InterfaceFlags;
 use serde_json::{json, Value};
@@ -127,6 +128,12 @@ fn inspect(data: Vec<u8>) -> io::Result<Value> {
     };
     let log = source("overview.txt");
     let mut findings = Vec::<String>::new();
+    if let Some(error) = logs
+        .get("plain")
+        .and_then(|text| recovery::windows_error(text))
+    {
+        findings.push(error.into());
+    }
     if let Some(unit) = unit_kind::unit_kind(log) {
         findings.push(format!("Unit pattern in log • {unit:?}"));
     } else if log.lines().any(|l| l.starts_with("QNX ")) {
@@ -166,17 +173,18 @@ fn inspect(data: Vec<u8>) -> io::Result<Value> {
         || iphone_hint(phone, 0).is_some()
     {
         if let Some(h) = iphone_hint(phone, errors) {
-            findings.push(format!("CarPlay • {}", h.split(':').next().unwrap()));
+            findings.push(format!("CarPlay • {}", recovery::phone_advice(h)));
         }
     }
     let steps = source("capture");
     let status = source("status.txt");
     if steps.contains("AA_STEP")
         || steps.contains("Protocol refused")
+        || status.contains("replug_required")
         || status.contains("unsupported_device")
     {
         if let Some(h) = android_hint(steps, status, errors) {
-            findings.push(format!("Android Auto • {}", h.split(':').next().unwrap()));
+            findings.push(format!("Android Auto • {}", recovery::phone_advice(h)));
         }
     }
     let knob = source("knob.log");

@@ -73,8 +73,40 @@ fn archive_preserves_controller_source_and_usb_error_precedence() {
         result["findings"],
         serde_json::json!([
             "USB control transfer errors • 3",
-            "Android Auto • USB errors on the cable",
+            "Android Auto • USB transfer errors. Try a short data cable directly in the armrest USB port.",
             "iDrive • Controller link reported up"
         ])
     );
+}
+
+#[test]
+fn imported_errors_use_windows_codes_without_echoing_details() {
+    for (code, expected) in [
+        ("E19", "ENET"),
+        ("E28", "Do not restart"),
+        ("E99", "support"),
+        ("E777", "support"),
+    ] {
+        let log =
+            format!("ERROR: sensitive-detail\nWHAT TO DO: sensitive-detail\nERROR CODE: {code}\n");
+        let result = run("inspect", log.as_bytes());
+        assert!(result["findings"][0].as_str().unwrap().contains(expected));
+        assert!(!result.to_string().contains("sensitive-detail"));
+    }
+    let unknown = run("inspect", b"ERROR: sensitive-detail");
+    assert!(unknown["findings"][0].as_str().unwrap().contains("support"));
+}
+
+#[test]
+fn phone_symptoms_include_next_steps() {
+    for (log, expected) in [
+        ("AA_STEP TLS handshake", "date and time"),
+        ("no CarPlay configuration", "Screen Time"),
+        ("replug_required", "restart the phone"),
+    ] {
+        assert!(run("inspect", log.as_bytes())["findings"][0]
+            .as_str()
+            .unwrap()
+            .contains(expected));
+    }
 }

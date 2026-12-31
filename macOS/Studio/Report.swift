@@ -38,11 +38,13 @@ private struct ReportPreview: View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Report preview").font(.title.bold())
             Text("Addresses, identifiers, credentials and raw logs are excluded.")
-            Text(report.text)
+            ScrollView {
+                Text(report.text)
                 .font(.body.monospaced()).textSelection(.enabled)
                 .accessibilityIdentifier("reportBody").accessibilityValue(report.text)
                 .padding().frame(maxWidth: .infinity, alignment: .leading)
                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+            }.frame(maxHeight: 340)
             HStack {
                 Text(outcome)
                 Spacer()
