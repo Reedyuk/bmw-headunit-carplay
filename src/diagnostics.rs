@@ -17,15 +17,19 @@ pub(crate) fn parse_df_free(out: &str) -> Option<u64> {
     Some(avail.max(root))
 }
 
+pub(crate) const CERTIFICATE_READ: &str = "the car's Apple chip read went wrong (known bug, fixed in a newer CarPlay build): click Install again with the newest version of this app, then Reboot head unit";
+pub(crate) const IPHONE_USB: &str = "USB errors on the cable: use a short, good data cable straight into the armrest USB port (no hub, no extension). Owners' 1 m cables kept dropping where a 20 cm one did not";
+pub(crate) const ANDROID_USB: &str = "USB errors on the cable: use a short, good data cable straight into the armrest USB port (no hub, no extension)";
+
 /// What is on the unit and what to do next. Reads only.
 /// What other owners' logs taught (public issue reports, 2026-12): the log pattern -> the fix to try
 pub(crate) fn iphone_hint(log: &str, ehci_errors: usize) -> Option<&'static str> {
     let last = |s: &str| log.rfind(s);
     if log.contains("does not start like a certificate") || log.contains("acp: certificate 0 bytes") {
-        return Some("the car's Apple chip read went wrong (known bug, fixed in a newer CarPlay build): click Install again with the newest version of this app, then Reboot head unit");
+        return Some(CERTIFICATE_READ);
     }
     if ehci_errors >= 3 || log.contains("lockdown: no answer") {
-        return Some("USB errors on the cable: use a short, good data cable straight into the armrest USB port (no hub, no extension). Owners' 1 m cables kept dropping where a 20 cm one did not");
+        return Some(IPHONE_USB);
     }
     if let (Some(p), Some(u)) = (last("may draw 1000 mA"), last("the iPhone was unplugged")) {
         if u > p && !log[p..u].contains("airplay") {
@@ -55,7 +59,7 @@ pub(crate) fn android_hint(steps: &str, state: &str, ehci_errors: usize) -> Opti
         return None;
     }
     if ehci_errors >= 3 {
-        return Some("USB errors on the cable: use a short, good data cable straight into the armrest USB port (no hub, no extension)");
+        return Some(ANDROID_USB);
     }
     if last.ends_with("version exchange") {
         return Some("the phone never answered Android Auto (stuck at 'version exchange'): unlock the phone and answer every Android Auto question on its screen; in the phone's Android Auto settings turn on 'Add new cars to Android Auto' and remove this car under 'Previously connected cars'; force-stop Android Auto (Settings > Apps > Android Auto) or restart the phone, plug in again; still stuck: another short data cable");

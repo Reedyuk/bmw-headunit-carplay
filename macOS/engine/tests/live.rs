@@ -110,3 +110,18 @@ fn phone_symptoms_include_next_steps() {
             .contains(expected));
     }
 }
+
+#[test]
+fn ambiguous_restart_code_and_certificate_guidance_stay_read_only() {
+    for cause in ["No gateway answered", "The restart did not go through"] {
+        let log = format!("ERROR: {cause}\nERROR CODE: E19");
+        let result = run("inspect", log.as_bytes());
+        assert!(result["findings"][0]
+            .as_str()
+            .unwrap()
+            .contains("Gateway or restart"));
+    }
+    let result = run("inspect", b"acp: certificate 0 bytes").to_string();
+    assert!(result.contains("Certificate read failed"));
+    assert!(!result.contains("Install") && !result.contains("Reboot"));
+}

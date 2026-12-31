@@ -17,7 +17,7 @@ pub fn windows_error(log: &str) -> Option<&'static str> {
         "E16" => "E16 • Login rejected. Verify the intended unit with its administrator.",
         "E17" => "E17 • Identity mismatch. Stop and verify the unit identity with its administrator.",
         "E18" => "E18 • Connection changed. Check the cable and current connection status before proceeding.",
-        "E19" => "E19 • Gateway did not respond. Check both ends of the ENET cable and wait for iDrive to start.",
+        "E19" => "E19 • Gateway or restart failure. Check the ENET cable and verify iDrive status before retrying.",
         "E28" => "E28 • Work may still be running. Do not restart, disconnect power or repeat the operation. Verify completion in the original tool.",
         "E33" => "E33 • Package missing or invalid. Verify its source and integrity before use.",
         "E99" => "E99 • Unclassified error. Preview the redacted report and share it with support.",
@@ -27,11 +27,12 @@ pub fn windows_error(log: &str) -> Option<&'static str> {
 
 pub fn phone_advice(hint: &'static str) -> &'static str {
     // The Windows certificate remedy asks the user to run an installer.
-    if hint.contains("Apple chip") {
-        "Certificate read failed. Verify the CarPlay build with support."
-    } else if hint.starts_with("USB errors") {
-        "USB transfer errors. Try a short data cable directly in the armrest USB port."
-    } else {
-        hint
+    use crate::diagnostics::{ANDROID_USB, CERTIFICATE_READ, IPHONE_USB};
+    match hint {
+        CERTIFICATE_READ => "Certificate read failed. Verify the CarPlay build with support.",
+        IPHONE_USB | ANDROID_USB => {
+            "USB transfer errors. Try a short data cable directly in the armrest USB port."
+        }
+        _ => hint,
     }
 }
