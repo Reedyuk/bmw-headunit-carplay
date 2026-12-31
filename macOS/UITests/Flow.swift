@@ -414,5 +414,21 @@ extension Flow {
         XCTAssertTrue(window.buttons["Install ShiftDeck"].exists)
         XCTAssertTrue(window.buttons["Install Android Auto"].exists)
         XCTAssertFalse(window.staticTexts["HUD Plus"].exists)
+        click("Install ShiftDeck")
+        click("Confirm")
+        XCTAssertTrue(window.buttons["Remove ShiftDeck"].waitForExistence(timeout: 5))
+        func recheck(_ blocked: String) {
+            app.typeKey("1", modifierFlags: .command)
+            window.popUpButtons["Simulate failed check"].click()
+            app.menuItems[blocked].firstMatch.click()
+            click("Run check")
+            click("Open Applications")
+        }
+        recheck("ShiftDeck")
+        click("Remove ShiftDeck")
+        click("Remove package")
+        XCTAssertTrue(window.staticTexts["Compatibility check failed"].waitForExistence(timeout: 5))
+        recheck("None")
+        XCTAssertTrue(window.buttons["Install ShiftDeck"].exists)
     }
 }
