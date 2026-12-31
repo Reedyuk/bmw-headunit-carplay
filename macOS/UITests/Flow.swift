@@ -9,8 +9,15 @@ final class Flow: XCTestCase {
         XCTAssertFalse(app.buttons["Install"].exists)
         app.buttons["Check again"].click()
         XCTAssertTrue(app.staticTexts["IPv4 active on this Mac"].waitForExistence(timeout: 6))
-        app.buttons["Preview report"].click()
-        XCTAssertTrue(app.staticTexts["reportBody"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["Preview imported report"].exists)
+        XCTAssertTrue(app.staticTexts["No log loaded. A Mac report is available without a device."].exists)
+        app.buttons["Preview Mac report"].click()
+        let preview = app.staticTexts["reportBody"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 4))
+        let text = preview.value as? String ?? ""
+        XCTAssertTrue(text.contains("This Mac • ENET snapshot"))
+        XCTAssertTrue(text.contains("Disconnected"))
+        XCTAssertTrue(text.contains("No head-unit data collected"))
     }
 }
 
@@ -26,7 +33,7 @@ extension Flow {
         try df.run()
         let data = output.fileHandleForReading.readDataToEndOfFile()
         df.waitUntilExit()
-        try data.write(to: url)
+        try (data + Data("\npassword=private-marker 192.168.1.123\n".utf8)).write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
         let available = String(decoding: data, as: UTF8.self).split(separator: "\n")[1].split(separator: " ")[3]
         let app = XCUIApplication()
@@ -39,5 +46,28 @@ extension Flow {
         app.typeKey(.return, modifierFlags: [])
         app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(app.staticTexts["Root volume • \(available) KiB available"].waitForExistence(timeout: 6))
+
+        app.buttons["Preview imported report"].click()
+        let preview = app.staticTexts["reportBody"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 4))
+        let expected = "BMW Headunit Studio\nImported log • historical evidence\nNo live head-unit data collected\n\nRoot volume • \(available) KiB available"
+        XCTAssertEqual(preview.value as? String, expected)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let export = app.buttons["Export report…"].firstMatch
+        export.click()
+        XCTAssertTrue(app.buttons["Save"].firstMatch.waitForExistence(timeout: 5))
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["Save cancelled"].waitForExistence(timeout: 4))
+        export.click()
+        XCTAssertTrue(app.buttons["Save"].firstMatch.waitForExistence(timeout: 5))
+        app.typeKey("g", modifierFlags: [.command, .shift])
+        app.typeText(folder.path)
+        app.typeKey(.return, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["Report saved"].waitForExistence(timeout: 5))
+        let saved = try String(contentsOf: folder.appendingPathComponent("Imported Log Report.txt"), encoding: .utf8)
+        XCTAssertEqual(saved, expected)
     }
 }

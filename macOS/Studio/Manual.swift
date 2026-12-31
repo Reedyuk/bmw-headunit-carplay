@@ -187,7 +187,7 @@ struct Manual: View {
                         }.disabled(address == nil || link.adapters.isEmpty || (UInt16(port) ?? 0) == 0)
                     }
                     Spacer()
-                    ReportButton(report: Report(lines: ["Manual ENET", "Wired adapters: \(link.adapters.count)", link.status.rawValue, "Unit identity unverified"] + readings))
+                    ReportButton(report: .mac(adapters: link.adapters.count, status: link.status, readings: readings))
                 }
             }
         }

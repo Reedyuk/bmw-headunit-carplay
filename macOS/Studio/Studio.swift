@@ -107,14 +107,18 @@ struct Diagnostics: View {
                 Spacer()
                 Button("Open log…") { choosing = true }.disabled(busy)
             }
-            if busy { ProgressView() }
+            if busy {
+                ProgressView()
+            } else if findings.isEmpty && message.isEmpty {
+                Text("No log loaded. A Mac report is available without a device.").foregroundStyle(.secondary)
+            }
             if !message.isEmpty { Text(message) }
             ForEach(findings, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
-            if !findings.isEmpty {
+            if let report = Report.imported(findings) {
                 HStack {
                     Button("Clear") { findings = [] }
                     Spacer()
-                    ReportButton(report: Report(lines: ["Imported file • historical evidence"] + findings))
+                    ReportButton(report: report)
                 }
             }
         }.fileImporter(isPresented: $choosing, allowedContentTypes: [.zip, .plainText, UTType(filenameExtension: "log") ?? .text]) { result in

@@ -13,9 +13,36 @@ enum LinkStatus: String {
 }
 
 struct Report: Identifiable {
-    let lines: [String]
+    enum Source {
+        case mac, imported
+
+        var heading: String {
+            switch self {
+            case .mac: return "This Mac • ENET snapshot\nNo head-unit data collected"
+            case .imported: return "Imported log • historical evidence\nNo live head-unit data collected"
+            }
+        }
+        var filename: String { self == .mac ? "Mac ENET Report.txt" : "Imported Log Report.txt" }
+        var action: String { self == .mac ? "Preview Mac report" : "Preview imported report" }
+    }
+
+    let source: Source
+    private let lines: [String]
+
+    static func mac(adapters: Int, status: LinkStatus, readings: [String]) -> Report {
+        Report(source: .mac, lines: ["Wired adapters: \(adapters)", status.rawValue, "Unit identity unverified"] + readings)
+    }
+
+    static func imported(_ findings: [String]) -> Report? {
+        findings.isEmpty ? nil : Report(source: .imported, lines: findings)
+    }
+
+    func save(to url: URL) throws {
+        try text.write(to: url, atomically: true, encoding: .utf8)
+    }
+
     var id: String { text }
-    var text: String { (["BMW Headunit Studio", "Local diagnostic report", ""] + lines).joined(separator: "\n") }
+    var text: String { (["BMW Headunit Studio", source.heading, ""] + lines).joined(separator: "\n") }
 }
 
 struct ReportButton: View {
@@ -23,7 +50,7 @@ struct ReportButton: View {
     @State private var snapshot: Report?
 
     var body: some View {
-        Button("Preview report") { snapshot = report }
+        Button(report.source.action) { snapshot = report }
             .sheet(item: $snapshot) { ReportPreview(report: $0) }
     }
 }
@@ -57,7 +84,7 @@ private struct ReportPreview: View {
     private func save() {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.plainText]
-        panel.nameFieldStringValue = "Headunit Report.txt"
+        panel.nameFieldStringValue = report.source.filename
         saving = true
         outcome = ""
         panel.begin { response in
@@ -67,7 +94,7 @@ private struct ReportPreview: View {
                 return
             }
             do {
-                try report.text.write(to: url, atomically: true, encoding: .utf8)
+                try report.save(to: url)
                 outcome = "Report saved"
             } catch {
                 outcome = "Save failed. Try another location."
