@@ -188,6 +188,15 @@ extension Flow {
         click("Run check")
         XCTAssertTrue(window.staticTexts["Unsupported for original NBT actions"].waitForExistence(timeout: 4))
         assertLocked()
+        app.typeKey("4", modifierFlags: .command)
+        click("Preview report")
+        let preview = app.staticTexts["reportBody"].firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 3))
+        let text = preview.value as? String ?? ""
+        XCTAssertTrue(text.contains("NBT EVO"))
+        XCTAssertFalse(text.contains("CarPlay"))
+        app.typeKey(.escape, modifierFlags: [])
+        app.typeKey("1", modifierFlags: .command)
         click("NBT A")
         assertLocked()
     }

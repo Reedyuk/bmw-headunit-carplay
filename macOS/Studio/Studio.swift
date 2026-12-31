@@ -165,7 +165,7 @@ struct Dashboard: View {
             Button("Manage applications") { page = .apps }
         case .diagnostics:
             controls
-            ReportButton(report: .demo(target: target, connected: connected, check: check, interrupted: interrupted, installed: installed))
+            ReportButton(report: .demo(target: target, connected: connected, check: check, interrupted: interrupted, verifiedInstallation: ready ? installed : nil))
             Text("Session history").font(.headline)
             ForEach(log.indices.reversed(), id: \.self) { index in Text(log[index]) }
         case .tools:
