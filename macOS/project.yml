@@ -11,6 +11,15 @@ targets:
       ARCHS: arm64
       SWIFT_VERSION: "5.0"
       ENABLE_APP_SANDBOX: YES
+    postBuildScripts:
+      - name: Compile and sign offline Rust check
+        basedOnDependencyAnalysis: false
+        script: |
+          set -eu
+          export PATH="/opt/homebrew/bin:$HOME/.cargo/bin:$PATH"
+          helper="$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/studio-check"
+          rustc --edition=2021 -O "$SRCROOT/check.rs" -o "$helper"
+          codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" "$helper"
   StudioUITests:
     type: bundle.ui-testing
     platform: macOS

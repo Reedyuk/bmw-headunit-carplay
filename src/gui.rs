@@ -1885,8 +1885,9 @@ fn save_bmp(path: &std::path::Path, img: &egui::ColorImage) -> std::io::Result<(
     std::fs::write(path, b)
 }
 
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Unit { Nbt, Evo, EntryNav2, Mgu }
+#[path = "unit_kind.rs"]
+mod detection;
+use self::detection::{unit_kind, Unit};
 
 /// what an app's row offers
 #[derive(Clone, Copy, PartialEq)]
@@ -2180,21 +2181,6 @@ fn default_for(g: Unit, now: &str) -> Option<&'static str> {
     [crate::DEFAULT_PASSWORD, crate::ENTRYNAV2_PASSWORD].contains(&now).then_some(d)
 }
 
-/// which head unit the last job saw, from its own lines (None before the first job)
-fn unit_kind(log: &str) -> Option<Unit> {
-    if log.contains("NBT EVO head unit") {
-        Some(Unit::Evo)
-    } else if log.contains("EntryNav2 head unit") {
-        Some(Unit::EntryNav2)
-    } else if log.contains("parts of an NBT EVO") {
-        None // an NBT EVO the NBT check refused: not an NBT, whatever it printed before
-    } else if log.contains("System: QNX") {
-        Some(Unit::Nbt)
-    } else {
-        None
-    }
-}
-
 #[cfg(test)]
 mod tests {
     /// a password box in a window of its own, driven by clicks as a person does
@@ -2292,16 +2278,6 @@ mod tests {
         assert_eq!(default_for(Unit::Mgu, EN2), None);
         assert_eq!(default_for(Unit::EntryNav2, "my own"), None); // typed or saved: never replaced
         assert_eq!(default_for(Unit::EntryNav2, ""), None); // left empty on purpose (FeatureInstaller)
-    }
-
-    #[test]
-    fn unit_kind_from_the_log() {
-        use super::{unit_kind, Unit};
-        assert_eq!(unit_kind(""), None);
-        assert_eq!(unit_kind("System: QNX 6.5.0\n  ok      HMI data directory"), Some(Unit::Nbt));
-        assert_eq!(unit_kind("System: QNX 6.5.0\nERROR: This head unit has parts of an NBT EVO"), None);
-        assert_eq!(unit_kind("NBT EVO head unit: Android Auto 1.9.134"), Some(Unit::Evo));
-        assert_eq!(unit_kind("EntryNav2 head unit: Android Auto 1.0.0"), Some(Unit::EntryNav2));
     }
 
     #[test]

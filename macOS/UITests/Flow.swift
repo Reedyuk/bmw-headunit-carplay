@@ -42,3 +42,19 @@ extension Flow {
         XCTAssertTrue(app.buttons["Install…"].waitForExistence(timeout: 3))
     }
 }
+
+extension Flow {
+    @MainActor func testFailedCheckAllowsRetry() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--fail-first-check"]
+        app.launch()
+        app.typeKey("4", modifierFlags: .command)
+        let window = app.windows.firstMatch
+        window.buttons["Run check"].click()
+        XCTAssertTrue(window.staticTexts["Check failed • Try again"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertFalse(window.buttons["Open Applications"].exists)
+        window.buttons["Run check"].click()
+        XCTAssertTrue(window.buttons["Open Applications"].waitForExistence(timeout: 3))
+        XCTAssertTrue(window.staticTexts["Identifying head unit"].firstMatch.exists)
+    }
+}

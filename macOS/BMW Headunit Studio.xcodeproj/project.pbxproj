@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		606D463F0CAE3121EBD2D5E5 /* Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30EB3125342D05185BC3C8A0 /* Studio.swift */; };
 		73B0BAF43154417AE6368CDE /* Flow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B4A85F5FC08582B0C03A766 /* Flow.swift */; };
+		F71CE325D2A3F7F880648ED9 /* DemoCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 507E006F02C3DE8843E31CF2 /* DemoCheck.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,6 +26,7 @@
 		161B2A2BBCEA6A6DDDAAA844 /* StudioUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StudioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		30EB3125342D05185BC3C8A0 /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Studio.swift; sourceTree = "<group>"; };
 		3B4A85F5FC08582B0C03A766 /* Flow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flow.swift; sourceTree = "<group>"; };
+		507E006F02C3DE8843E31CF2 /* DemoCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoCheck.swift; sourceTree = "<group>"; };
 		CA94FB0F888AEB9A1FF74FF4 /* BMW Headunit Studio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BMW Headunit Studio.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -49,6 +51,7 @@
 		B9F8147CA888BB7B404B0758 /* Studio */ = {
 			isa = PBXGroup;
 			children = (
+				507E006F02C3DE8843E31CF2 /* DemoCheck.swift */,
 				30EB3125342D05185BC3C8A0 /* Studio.swift */,
 			);
 			path = Studio;
@@ -71,6 +74,7 @@
 			buildConfigurationList = 0EE01CE1F8D8FEAF4BD25B2D /* Build configuration list for PBXNativeTarget "BMW Headunit Studio" */;
 			buildPhases = (
 				9C018D0AE129719878283C18 /* Sources */,
+				D636284E8B6863879D465B90 /* Compile and sign offline Rust check */,
 			);
 			buildRules = (
 			);
@@ -135,6 +139,28 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		D636284E8B6863879D465B90 /* Compile and sign offline Rust check */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Compile and sign offline Rust check";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nexport PATH=\"/opt/homebrew/bin:$HOME/.cargo/bin:$PATH\"\nhelper=\"$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/studio-check\"\nrustc --edition=2021 -O \"$SRCROOT/check.rs\" -o \"$helper\"\ncodesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" \"$helper\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		210E8DA5CE95CD3E82DE8355 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -148,6 +174,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F71CE325D2A3F7F880648ED9 /* DemoCheck.swift in Sources */,
 				606D463F0CAE3121EBD2D5E5 /* Studio.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
