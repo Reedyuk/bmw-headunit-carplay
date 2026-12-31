@@ -10,18 +10,10 @@ import Network
     private var interfaces: [NWInterface] = []
     private var connection: NWConnection?
     private var timeout: Task<Void, Never>?
-    private var denyFirst = true
-    #if DEBUG
-    let detectionFixture = CommandLine.arguments.contains("--simulate-detection")
-    var simulated: Bool { detectionFixture || CommandLine.arguments.contains("--simulate-enet") }
-    #else
-    let simulated = false
-    let detectionFixture = false
-    #endif
+
 
     func start() {
-        if detectionFixture { attachFixture() }
-        guard !simulated else { return }
+
         monitor.pathUpdateHandler = { [weak self] path in
             let wired = path.availableInterfaces.filter { $0.type == .wiredEthernet }
             Task { @MainActor in
@@ -37,11 +29,7 @@ import Network
         monitor.start(queue: .main)
     }
 
-    func attachFixture() {
-        guard simulated else { return }
-        selection = detectionFixture ? "en1" : "Test Ethernet"
-        adapters = [selection]
-    }
+
 
     func stop(_ reason: LinkStatus = .disconnected) {
         timeout?.cancel()
@@ -78,15 +66,7 @@ import Network
 
     func connect(_ address: IPv4Address, port: NWEndpoint.Port) {
         guard !active else { return }
-        if simulated {
-            if denyFirst {
-                denyFirst = false
-                handleFailure(.posix(.EACCES), denied: false)
-            } else {
-                status = .connected
-            }
-            return
-        }
+
         guard let adapter = interfaces.first(where: { $0.name == selection }) else { return }
         let parameters = NWParameters.tcp
         parameters.requiredInterface = adapter
@@ -117,7 +97,7 @@ import Network
 }
 
 struct Manual: View {
-    @Binding var manual: Bool
+    @State private var readings: [String] = []
     @StateObject private var link = WiredLink()
     @State private var target = ""
     @State private var port = "6801"
@@ -131,15 +111,7 @@ struct Manual: View {
         let adapter = link.selection
         guard !adapter.isEmpty, !link.active else { return }
         do {
-            let results: [String]
-            if link.simulated {
-                let rows = link.detectionFixture && refresh == 0
-                    ? "? (169.254.199.99) at 02:00:00:00:00:01 on en1 ifscope\n? (169.254.1.0) at 02:00:00:00:00:02 on en1 ifscope"
-                    : "? (169.254.199.99) at (incomplete) on en1 ifscope\n? (169.254.1.0) at 02:00:00:00:00:02 on en2 ifscope"
-                results = Suggestions.defaults.filter { Suggestions.matchesCache(rows, address: $0, adapter: adapter) }
-            } else {
-                results = try await Suggestions.cached(on: adapter)
-            }
+            let results = try await Suggestions.cached(on: adapter)
             guard !Task.isCancelled, link.selection == adapter, !link.active else { return }
             matches = results
             if suggested && !results.contains(target) {
@@ -168,13 +140,11 @@ struct Manual: View {
     var body: some View {
         Form {
             Section {
-                Text("Manual ENET").font(.largeTitle.bold())
+                Text("Read-only diagnostics").font(.largeTitle.bold())
                 Text("Check one wired TCP endpoint. No commands are sent. A connection does not verify the head unit’s identity.")
-                if link.simulated && link.adapters.isEmpty {
-                    Button("Attach test adapter") { link.attachFixture() }
-                }
             }
-            Section("Connection") {
+            Diagnostics(adapter: link.selection, readings: $readings)
+            Section("Manual ENET") {
                 if link.adapters.isEmpty {
                     Text("No wired adapter available")
                 } else {
@@ -217,16 +187,12 @@ struct Manual: View {
                         }.disabled(address == nil || link.adapters.isEmpty || (UInt16(port) ?? 0) == 0)
                     }
                     Spacer()
-                    ReportButton(report: .wired(link.status, adapters: link.adapters.count, simulated: link.simulated))
-                    Button("Return to demo") {
-                        link.close()
-                        manual = false
-                    }
+                    ReportButton(report: Report(lines: ["Manual ENET", "Wired adapters: \(link.adapters.count)", link.status.rawValue, "Unit identity unverified"] + readings))
                 }
             }
         }
         .formStyle(.grouped)
-        .frame(minWidth: 800, minHeight: 540)
+        .frame(minWidth: 800, minHeight: 700)
         .onAppear { link.start() }
         .onChange(of: link.selection) {
             matches = []

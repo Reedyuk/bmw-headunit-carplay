@@ -15,13 +15,14 @@ targets:
       ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
       INFOPLIST_KEY_NSLocalNetworkUsageDescription: Connect to the wired head unit address you enter to check TCP connectivity.
     postBuildScripts:
-      - name: Compile and sign offline Rust check
+      - name: Compile and sign read-only Rust engine
         basedOnDependencyAnalysis: false
         script: |
           set -eu
           export PATH="/opt/homebrew/bin:$HOME/.cargo/bin:$PATH"
           helper="$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/studio-check"
-          rustc --edition=2021 -O "$SRCROOT/check.rs" -o "$helper"
+          cargo build --locked --release --manifest-path "$SRCROOT/engine/Cargo.toml" --target-dir "$DERIVED_FILE_DIR/engine"
+          install -m 755 "$DERIVED_FILE_DIR/engine/release/studio-check" "$helper"
           codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" "$helper"
   StudioUITests:
     type: bundle.ui-testing

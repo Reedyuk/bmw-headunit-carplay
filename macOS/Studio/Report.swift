@@ -12,33 +12,10 @@ enum LinkStatus: String {
     case timeout = "Connection timed out"
 }
 
-enum Report: Identifiable {
-    case wired(LinkStatus, adapters: Int, simulated: Bool)
-    case demo(target: DemoTarget, connected: Bool, check: CheckState, interrupted: Bool, verifiedInstallation: Set<DemoPackage>?)
-
+struct Report: Identifiable {
+    let lines: [String]
     var id: String { text }
-
-    var text: String {
-        var lines = ["BMW Headunit Studio", "Local diagnostic report", ""]
-        switch self {
-        case let .wired(status, count, simulated):
-            lines.append(simulated ? "Mode: Simulated ENET" : "Mode: Manual ENET")
-            lines.append("Wired adapters: \(count)")
-            lines.append("Connection: \(status.rawValue)")
-            lines.append("Head unit: Unverified")
-        case let .demo(target, connected, check, interrupted, installed):
-            lines.append("Mode: Demo • Simulated \(target.rawValue)")
-            lines.append(connected ? "Connection: Connected" : "Connection: Disconnected")
-            lines.append("Check: \(check.rawValue)")
-            if interrupted { lines.append("Last operation: Outcome unknown") }
-            if let installed {
-                for package in target.catalog {
-                    lines.append(package.rawValue + (installed.contains(package) ? ": Installed" : ": Absent"))
-                }
-            }
-        }
-        return lines.joined(separator: "\n")
-    }
+    var text: String { (["BMW Headunit Studio", "Local diagnostic report", ""] + lines).joined(separator: "\n") }
 }
 
 struct ReportButton: View {
