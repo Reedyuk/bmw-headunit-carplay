@@ -46,11 +46,11 @@
 | NBT EVO | NBT Evo ID4 (iDrive 4 only) (`app-evo-id4`) | `install`, `uninstall` with `--app id4` | Manage the ID4-specific bundle independently of ID5/6 | Demo · testEvoVariants | G2016, R482 |
 | NBT EVO | HUD Plus (`app-evo-hud`) | `install`, `uninstall` with `--app hudplus` | Add or remove HUD Plus while preserving settings | Demo · testEvoVariants | G2024, R529 |
 | NBT EVO | ID6 Apps (pick yours) (`app-evo-id6`) | `id6-installer` | Open the external ID6 app selector | External | G2030, R529 |
-| EntryNav2 | Android Auto (`app-en-aa`) | `install`, `uninstall` | Manage Android Auto on EntryNav2 | Gap | G2036, R412 |
-| EntryNav2 | Apple CarPlay (`app-en-cp`) | `install`, `uninstall` with `--carplay` | Manage CarPlay on EntryNav2 | Gap | G2040, R433 |
-| EntryNav2 | BoostDeck (`app-en-boost`) | `install`, `uninstall` with `--app boostdeck` | Manage the boost display | Gap | G2045, R529 |
-| EntryNav2 | ShiftDeck (`app-en-shift`) | `install`, `uninstall` with `--app shiftdeck` | Manage the shift display | Gap | G2050, R529 |
-| EntryNav2 | Engine Fault Codes (`app-en-codes`) | `install`, `uninstall` with `--app engine-codes` | Manage the fault-code viewer | Gap | G2054, R529 |
+| EntryNav2 | Android Auto (`app-en-aa`) | `install`, `uninstall` | Manage Android Auto on EntryNav2 | Demo · testEntryNav2 | G2036, R412 |
+| EntryNav2 | Apple CarPlay (`app-en-cp`) | `install`, `uninstall` with `--carplay` | Manage CarPlay on EntryNav2 | Demo · testEntryNav2 | G2040, R433 |
+| EntryNav2 | BoostDeck (`app-en-boost`) | `install`, `uninstall` with `--app boostdeck` | Manage the boost display | Demo · testEntryNav2 | G2045, R529 |
+| EntryNav2 | ShiftDeck (`app-en-shift`) | `install`, `uninstall` with `--app shiftdeck` | Manage the shift display | Demo · testEntryNav2 | G2050, R529 |
+| EntryNav2 | Engine Fault Codes (`app-en-codes`) | `install`, `uninstall` with `--app engine-codes` | Manage the fault-code viewer | Demo · testEntryNav2 | G2054, R529 |
 | MGU ID7/8 | 1. Turn SSH on (once per car) (`app-mgu-ssh`) | `mgu-ssh` | Hand off to an external access utility | External | G2059, R558 |
 | MGU ID7/8 | 2. mgu Store (every app below) (`app-mgu-store`) | `mgu-first-install`, `mgu-uninstall` | Launch the store installer or removal flow | External | G2069, R558 |
 | MGU ID7/8 | Redline, G-Force, timers, dyno (`app-mgu-redline`) | — | Listed for selection in the in-car store | External · no Mac store catalog | G2078, R558 |
@@ -84,6 +84,10 @@
 ## EVO follow-up to the baseline
 
 [Mac #12](https://github.com/Reedyuk/bmw-headunit-carplay/issues/12) adds demo coverage in [testEvoVariants](UITests/Flow.swift). ID4 uses a separate bundle. ID5 and ID6 share prerequisite and mutual exclusion checks. HUD Plus is simulated with and without factory equipment. External utilities remain unavailable. No physical EVO hardware was tested.
+
+## EntryNav2 follow-up to the baseline
+
+[Mac #13](https://github.com/Reedyuk/bmw-headunit-carplay/issues/13) adds simulated package management. [testEntryNav2 and testEntryCompatibility](UITests/Flow.swift) cover coexistence, inventory reporting, separate removal and blocked installation. These tests use the Rust fixture and local inventory. Physical device behavior and settings retention remain unverified.
 
 ## Cross-check and remaining work
 

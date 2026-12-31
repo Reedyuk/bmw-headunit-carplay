@@ -169,6 +169,18 @@ struct Dashboard: View {
                     .disabled(check.busy || target == unit)
                 }
             }
+            if target == .entry {
+                Picker("Simulate failed check", selection: $inventory.blockedEntryPackage) {
+                    Text("None").tag(nil as DemoPackage?)
+                    ForEach(target.catalog, id: \.self) { package in
+                        Text(package.rawValue).tag(Optional(package))
+                    }
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("Simulate failed check")
+                .disabled(check.busy)
+                .onChange(of: inventory.blockedEntryPackage) { check = .idle }
+            }
             if target == .id5 {
                 Toggle("Simulate working CarPlay", isOn: $inventory.id5CarPlay)
                     .disabled(check.busy)
@@ -182,6 +194,10 @@ struct Dashboard: View {
             if ready {
                 ForEach(target.catalog, id: \.self) { package in
                     packageRow(package)
+                }
+                if target == .entry {
+                    Text("Android Auto and Apple CarPlay can coexist. CarPlay uses USB. Android Auto supports USB or compatible Wi-Fi.")
+                        .foregroundStyle(.secondary)
                 }
                 if target == .id6 {
                     Text("ID6 Apps uses an external Windows installer.").foregroundStyle(.secondary)

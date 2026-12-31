@@ -5,6 +5,8 @@ enum DemoTarget: String, CaseIterable {
 
     case id4 = "EVO ID4", id5 = "EVO ID5", id6 = "EVO ID6"
 
+    case entry = "EntryNav2"
+
     var expected: DemoCheck.Result {
         switch self {
         case .first, .second: .nbt
@@ -12,6 +14,7 @@ enum DemoTarget: String, CaseIterable {
         case .id4: .id4
         case .id5: .id5
         case .id6: .id6
+        case .entry: .entrynav2
         }
     }
 
@@ -21,6 +24,7 @@ enum DemoTarget: String, CaseIterable {
         switch self {
         case .first, .second: [.original]
         case .evo: []
+        case .entry: [.android, .carPlay, .boost, .shift, .codes]
         case .id4: [.id4]
         case .id5, .id6: [.advanced, .android, .hud]
         }
@@ -33,11 +37,16 @@ enum DemoPackage: String {
     case advanced = "CarPlay Advanced Settings"
     case android = "Android Auto"
     case hud = "HUD Plus"
+    case carPlay = "Apple CarPlay"
+    case boost = "BoostDeck"
+    case shift = "ShiftDeck"
+    case codes = "Engine Fault Codes"
 }
 
 struct DemoInventory {
     private var units: [DemoTarget: Set<DemoPackage>] = [.second: [.original], .id6: [.advanced]]
     var id5CarPlay = false
+    var blockedEntryPackage: DemoPackage?
 
     func installed(on unit: DemoTarget) -> Set<DemoPackage> { units[unit] ?? [] }
 
@@ -45,8 +54,9 @@ struct DemoInventory {
         guard unit.catalog.contains(package) else { return "Unsupported for this generation" }
         let current = installed(on: unit)
         if current.contains(package) { return nil }
+        if unit == .entry && package == blockedEntryPackage { return "Compatibility check failed" }
         if package == .hud && unit != .id6 { return "Requires factory HUD" }
-        if package == .advanced || package == .android {
+        if (unit == .id5 || unit == .id6) && (package == .advanced || package == .android) {
             if unit == .id5 && !id5CarPlay { return "Requires working CarPlay" }
             let other: DemoPackage = package == .advanced ? .android : .advanced
             if current.contains(other) { return "Remove " + other.rawValue + " first" }
@@ -76,7 +86,7 @@ enum CheckState: String {
 }
 
 enum DemoCheck {
-    enum Result: String { case nbt, id4, id5, id6, unsupported }
+    enum Result: String { case nbt, id4, id5, id6, entrynav2, unsupported }
     enum Failure: Error { case invalidResponse }
 
     static func run(_ fixture: String, progress: @MainActor () -> Void) async throws -> Result {

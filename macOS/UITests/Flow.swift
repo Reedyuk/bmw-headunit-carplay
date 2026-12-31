@@ -360,3 +360,59 @@ extension Flow {
         XCTAssertTrue(window.staticTexts["Installed"].exists)
     }
 }
+
+extension Flow {
+    @MainActor func testEntryNav2() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let window = app.windows.firstMatch
+        let click = buttonClicker(in: window)
+        click("EntryNav2")
+        click("Run check")
+        click("Open Applications")
+        XCTAssertFalse(window.staticTexts["CarPlay Advanced Settings"].exists)
+        let packages = ["Android Auto", "Apple CarPlay", "BoostDeck", "ShiftDeck", "Engine Fault Codes"]
+        for package in packages {
+            click("Install " + package)
+            click("Confirm")
+            XCTAssertTrue(window.buttons["Remove " + package].waitForExistence(timeout: 5))
+        }
+        app.typeKey("4", modifierFlags: .command)
+        click("Preview report")
+        let preview = app.staticTexts["reportBody"].firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 3))
+        let report = preview.value as? String ?? ""
+        for package in packages { XCTAssertTrue(report.contains(package + ": Installed")) }
+        app.typeKey(.escape, modifierFlags: [])
+        app.typeKey("2", modifierFlags: .command)
+        for package in packages {
+            click("Remove " + package)
+            click("Remove package")
+            XCTAssertTrue(window.buttons["Install " + package].waitForExistence(timeout: 5))
+        }
+    }
+}
+
+extension Flow {
+    @MainActor func testEntryCompatibility() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let window = app.windows.firstMatch
+        let click = buttonClicker(in: window)
+        click("EntryNav2")
+        click("Run check")
+        XCTAssertTrue(window.buttons["Open Applications"].waitForExistence(timeout: 5))
+        window.popUpButtons["Simulate failed check"].click()
+        app.menuItems["BoostDeck"].firstMatch.click()
+        XCTAssertFalse(window.buttons["Open Applications"].exists)
+        click("Run check")
+        click("Open Applications")
+        XCTAssertTrue(window.staticTexts["Compatibility check failed"].exists)
+        XCTAssertFalse(window.buttons["Install BoostDeck"].exists)
+        XCTAssertTrue(window.buttons["Install ShiftDeck"].exists)
+        XCTAssertTrue(window.buttons["Install Android Auto"].exists)
+        XCTAssertFalse(window.staticTexts["HUD Plus"].exists)
+    }
+}

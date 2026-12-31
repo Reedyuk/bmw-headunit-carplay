@@ -79,3 +79,14 @@ Choose the generation in Overview, run a check, then open Applications. The fixt
 | NBT EVO | Unknown generation | No application actions. |
 
 These are example equipment configurations. The presence of a factory HUD is not implied by an iDrive version. The local inventory tracks package presence only. HUD preferences, external installers and physical installation are outside this demo. The UI tests testEvoVariants and testReadiness cover generation checks, incompatible packages, unknown versions and target changes.
+
+### EntryNav2 demo
+
+In Overview, select EntryNav2, run a check and open Applications. The simulated unit starts empty. Apple CarPlay and Android Auto are independent packages and can coexist. The other rows are BoostDeck, ShiftDeck and Engine Fault Codes. The demo manages package presence only. It does not read engine data, clear codes or change a vehicle.
+
+Choose an app under Simulate failed check in Overview and run the check again. That app cannot be installed while the other packages remain available. Existing installations can still be removed. Choose None and recheck to clear the simulated restriction.
+
+- testEntryNav2 installs all five packages, verifies their simultaneous presence in the private report and removes each separately.
+- testEntryCompatibility checks a failed BoostDeck prerequisite, stale readiness, unaffected packages and generation filtering.
+
+Physical compatibility, updates, settings retention and operation after a restart require separate bench evidence.
