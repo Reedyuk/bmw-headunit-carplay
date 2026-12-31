@@ -71,6 +71,7 @@ struct Dashboard: View {
         }
     }
     @State private var pending: PendingChange?
+    @State private var showingCIC = false
     @State private var interruptNext = false
     @State private var dark: Bool? = nil
     @State private var log = ["Demo started • NBT A connected"]
@@ -131,6 +132,7 @@ struct Dashboard: View {
             }
             .navigationTitle("BMW Headunit Studio")
         }
+        .sheet(isPresented: $showingCIC) { CICDemo() }
         .focusedSceneValue(\.navigate, { page = $0 })
         .onChange(of: status) { _, message in
             AccessibilityNotification.Announcement(message).post()
@@ -224,6 +226,9 @@ struct Dashboard: View {
             Text("Session history").font(.headline)
             ForEach(log.indices.reversed(), id: \.self) { index in Text(log[index]) }
         case .tools:
+            Button("CIC media demo") { showingCIC = true }.disabled(check.busy)
+            Text("Explore iDrive 3 USB workflows without a vehicle or drive.").foregroundStyle(.secondary)
+            Divider()
             Toggle("Interrupt the next simulated installation or removal", isOn: $interruptNext).disabled(check.busy)
             Text("After an interruption, reconnect and run a new check to verify the result.")
             Button("Reset demo") {

@@ -432,3 +432,56 @@ extension Flow {
         XCTAssertTrue(window.buttons["Install ShiftDeck"].exists)
     }
 }
+
+extension Flow {
+    @MainActor func testCIC() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        app.typeKey("5", modifierFlags: .command)
+        let click = buttonClicker(in: app.windows.firstMatch)
+        click("CIC media demo")
+        func choose(_ field: String, _ choice: String) {
+            app.popUpButtons[field].firstMatch.click()
+            app.menuItems[choice].firstMatch.click()
+        }
+        func expect(_ text: String) {
+            XCTAssertTrue(app.staticTexts[text].firstMatch.waitForExistence(timeout: 3), text)
+        }
+        func prepare() {
+            XCTAssertFalse(app.buttons["Read result"].firstMatch.isEnabled)
+            click("Prepare simulated media")
+            expect("Media ready • Result pending")
+        }
+        prepare()
+        click("Read result")
+        expect("CarPlay installed")
+        choose("Simulated report", "Incomplete operation")
+        expect("Media ready • Result pending")
+        click("Read result")
+        expect("Operation incomplete • Outcome unknown")
+        choose("Workflow", "Update CarPlay")
+        prepare()
+        click("Read result")
+        expect("CarPlay updated")
+        choose("Workflow", "Remove CarPlay")
+        prepare()
+        click("Read result")
+        expect("CarPlay removed")
+        choose("Workflow", "Android Auto 1.1.2")
+        prepare()
+        choose("Simulated report", "Unsupported software")
+        click("Read result")
+        expect("Unsupported CIC software")
+        choose("Workflow", "Android Auto 1.1.3")
+        prepare()
+        choose("Simulated report", "Missing report")
+        click("Read result")
+        expect("No report found • Outcome unknown")
+        choose("Simulated report", "Success")
+        click("Read result")
+        expect("Android Auto 1.1.3 installed")
+        click("Done")
+        XCTAssertTrue(app.buttons["CIC media demo"].firstMatch.exists)
+    }
+}

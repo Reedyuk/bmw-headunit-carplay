@@ -90,3 +90,11 @@ Choose an app under Simulate failed check in Overview and run the check again. T
 - testEntryCompatibility checks a failed BoostDeck prerequisite, stale readiness, unaffected packages and generation filtering.
 
 Physical compatibility, updates, settings retention and operation after a restart require separate bench evidence.
+
+### CIC media demo
+
+Open Tools → CIC media demo. Select a CarPlay operation or Android Auto release, prepare simulated media, then select a report scenario and read its outcome. Switching workflows clears the previous preparation and result. Changing the report clears only the displayed outcome.
+
+Each example starts independently. Preparation alone never establishes success. Missing and incomplete reports leave the outcome unknown. Android Auto rollback remains external. No USB devices, vehicle files or credentials are used.
+
+The Studio UI test testCIC covers CarPlay first install, update and removal, Android Auto 1.1.2 and 1.1.3, and result handling. The choices follow the Windows CIC page and the examples in the Windows verdict tests. This simulation does not parse physical reports or validate media on hardware.

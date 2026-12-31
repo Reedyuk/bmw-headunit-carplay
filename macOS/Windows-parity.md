@@ -74,12 +74,12 @@
 | Radxa and network | Set up board | `radxa-setup` | Configure the bridge and report restart | Gap | G824, R375 |
 | Radxa and network | Board diagnostics | `radxa-check` | Read board and bridge status | Gap | G828, R375 |
 | USB or microSD | Restore media | `stick-normal` | Return selected media to an empty standard volume | Gap | G807, R768 |
-| CIC ID3 and USB | First CarPlay installation | `cic-stick` with `--carplay` | Prepare first-install media for the selected CIC variant | Gap | G906, R596 |
-| CIC ID3 and USB | CarPlay update | `cic-update` | Prepare update media for an existing installation | Gap | G978, R596 |
-| CIC ID3 and USB | CarPlay removal | `cic-remove` | Prepare removal media and distinguish it from update media | Gap | G1042, R596 |
-| CIC ID3 and USB | Android Auto | `cic-stick` (optional `--newest`) | Prepare selected Android Auto release and report unsupported versions | Gap | G912, R650 |
+| CIC ID3 and USB | First CarPlay installation | `cic-stick` with `--carplay` | Prepare first-install media for the selected CIC variant | Demo · testCIC | G906, R596 |
+| CIC ID3 and USB | CarPlay update | `cic-update` | Prepare update media for an existing installation | Demo · testCIC | G978, R596 |
+| CIC ID3 and USB | CarPlay removal | `cic-remove` | Prepare removal media and distinguish it from update media | Demo · testCIC | G1042, R596 |
+| CIC ID3 and USB | Android Auto | `cic-stick` (optional `--newest`) | Prepare selected Android Auto release and report unsupported versions | Demo · testCIC | G912, R650 |
 | CIC ID3 and USB | Android Auto rollback | — | Refer to the external uninstaller | External · separate from CarPlay removal | G1035, R650 |
-| CIC ID3 and USB | Read result | `cic-result` (CarPlay uses `--carplay`) | Display the unit-generated installation report or explain missing results | Gap | G995, R650 |
+| CIC ID3 and USB | Read result | `cic-result` (CarPlay uses `--carplay`) | Display the unit-generated installation report or explain missing results | Demo · testCIC | G995, R650 |
 
 ## EVO follow-up to the baseline
 
@@ -88,6 +88,10 @@
 ## EntryNav2 follow-up to the baseline
 
 [Mac #13](https://github.com/Reedyuk/bmw-headunit-carplay/issues/13) adds simulated package management. [testEntryNav2 and testEntryCompatibility](UITests/Flow.swift) cover coexistence, inventory reporting, separate removal and blocked installation. These tests use the Rust fixture and local inventory. Physical device behavior and settings retention remain unverified.
+
+## CIC follow-up to the baseline
+
+[Mac #14](https://github.com/Reedyuk/bmw-headunit-carplay/issues/14) adds a [CIC media demo](Studio/CICDemo.swift) and [testCIC](UITests/Flow.swift). Its fixtures illustrate choices and outcomes. USB preparation, physical report interpretation and bench evidence remain open.
 
 ## Cross-check and remaining work
 
