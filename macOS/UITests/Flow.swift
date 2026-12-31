@@ -88,3 +88,27 @@ extension Flow {
         XCTAssertFalse(window.buttons["Open Applications"].exists)
     }
 }
+
+extension Flow {
+    @MainActor func testDetection() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--simulate-detection"]
+        app.launch()
+        let window = app.windows.firstMatch
+        window.buttons["Manual ENET"].click()
+        let field = window.textFields["Target IPv4"]
+        XCTAssertTrue(window.buttons["169.254.199.99"].waitForExistence(timeout: 3))
+        XCTAssertFalse(window.buttons["Connect"].isEnabled)
+        window.buttons["169.254.199.99"].click()
+        XCTAssertEqual(field.value as? String, "169.254.199.99")
+        window.buttons["Refresh"].click()
+        XCTAssertFalse(window.buttons["Connect"].isEnabled)
+        XCTAssertFalse(window.buttons["169.254.199.99"].exists)
+        field.click()
+        field.typeText("192.168.1.20")
+        window.buttons["Refresh"].click()
+        XCTAssertEqual(field.value as? String, "192.168.1.20")
+        XCTAssertTrue(window.buttons["Connect"].isEnabled)
+    }
+}

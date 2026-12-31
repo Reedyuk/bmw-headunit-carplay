@@ -24,3 +24,9 @@ Use the launch argument --fail-first-check to simulate an unknown unit. Verify t
 From Overview, choose Manual ENET to leave the simulated session. Select a wired interface and enter the private or link-local IPv4 address and TCP port for your equipment. The editable port starts at 6801. Only Connect attempts a connection. The check uses the selected interface and sends no application payload. TCP reachability does not establish head-unit identity or authorize changes.
 
 The probe ends on disconnect, peer closure or network failure. Incoming bytes are discarded. Return to demo starts a new session. The debug-only --simulate-enet fixture exercises missing adapter, denial, retry and disconnect without using hardware.
+
+### Automatic suggestions
+
+Opening Manual ENET checks the Mac's existing Ethernet address cache for the fork's two default addresses (169.254.199.99 and 169.254.1.0). The app checks the selected wired interface every 15 seconds while idle and when you click Refresh. No network requests are sent by this lookup. Select an address or type one manually, then click Connect.
+
+A cached address can be stale or belong to a different device. The app cannot identify a model from the cache. New units with no cache entry and units at other addresses require manual entry. Changing interfaces clears the target. Refresh removes a vanished suggestion but keeps manual input.

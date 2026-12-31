@@ -12,12 +12,15 @@ import Network
     private var timeout: Task<Void, Never>?
     private var denyFirst = true
     #if DEBUG
-    let simulated = CommandLine.arguments.contains("--simulate-enet")
+    let detectionFixture = CommandLine.arguments.contains("--simulate-detection")
+    var simulated: Bool { detectionFixture || CommandLine.arguments.contains("--simulate-enet") }
     #else
     let simulated = false
+    let detectionFixture = false
     #endif
 
     func start() {
+        if detectionFixture { attachFixture() }
         guard !simulated else { return }
         monitor.pathUpdateHandler = { [weak self] path in
             let wired = path.availableInterfaces.filter { $0.type == .wiredEthernet }
@@ -122,6 +125,40 @@ struct Manual: View {
     @State private var target = ""
     @State private var port = "6801"
 
+    @State private var matches: [String] = []
+    @State private var suggested = false
+    @State private var refresh = 0
+    @State private var hint = ""
+
+    private func lookup() async {
+        let adapter = link.selection
+        guard !adapter.isEmpty, !link.active else { return }
+        do {
+            let results: [String]
+            if link.simulated {
+                let rows = link.detectionFixture && refresh == 0
+                    ? "? (169.254.199.99) at 02:00:00:00:00:01 on en1 ifscope\n? (169.254.1.0) at 02:00:00:00:00:02 on en1 ifscope"
+                    : "? (169.254.199.99) at (incomplete) on en1 ifscope\n? (169.254.1.0) at 02:00:00:00:00:02 on en2 ifscope"
+                results = Suggestions.defaults.filter { Suggestions.matchesCache(rows, address: $0, adapter: "en1") }
+            } else {
+                results = try await Suggestions.cached(on: adapter)
+            }
+            guard !Task.isCancelled, link.selection == adapter, !link.active else { return }
+            matches = results
+            if suggested && !results.contains(target) {
+                target = ""
+                suggested = false
+            }
+            hint = results.isEmpty ? "No cached matches. Enter the address manually." :
+                (results.count > 1 ? "Multiple possible units. Choose an address." : "Possible unit • Identity unverified")
+        } catch {
+            guard !Task.isCancelled else { return }
+            matches = []
+            if suggested { target = ""; suggested = false }
+            hint = "Lookup unavailable. Enter the address manually."
+        }
+    }
+
     private var address: IPv4Address? {
         guard let ip = IPv4Address(target) else { return nil }
         let bytes = Array(ip.rawValue)
@@ -148,7 +185,21 @@ struct Manual: View {
                         ForEach(link.adapters, id: \.self) { Text($0) }
                     }
                 }
-                TextField("Target IPv4", text: $target, prompt: Text("Private or link-local address"))
+                if !link.selection.isEmpty && !link.active {
+                    HStack {
+                        Text(hint).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Refresh") { refresh += 1 }
+                    }
+                    if !matches.isEmpty {
+                        HStack {
+                            ForEach(matches, id: \.self) { match in
+                                Button(match) { target = match; suggested = true }
+                            }
+                        }
+                    }
+                }
+                TextField("Target IPv4", text: Binding(get: { target }, set: { target = $0; suggested = false }), prompt: Text("Private or link-local address"))
                     .accessibilityIdentifier("Target IPv4")
                 TextField("TCP port", text: $port)
                 if !target.isEmpty && address == nil {
@@ -179,6 +230,19 @@ struct Manual: View {
         .formStyle(.grouped)
         .frame(minWidth: 800, minHeight: 540)
         .onAppear { link.start() }
+        .onChange(of: link.selection) {
+            matches = []
+            target = ""
+            suggested = false
+            hint = ""
+        }
+        .task(id: "\(link.selection)-\(refresh)-\(link.active)") {
+            guard !link.selection.isEmpty, !link.active else { return }
+            repeat {
+                await lookup()
+                do { try await Task.sleep(for: .seconds(15)) } catch { return }
+            } while !Task.isCancelled
+        }
         .onDisappear { link.close() }
     }
 }

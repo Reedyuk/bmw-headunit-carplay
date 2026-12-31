@@ -10,6 +10,7 @@
 		48C6EC16D8A6B564B3C3683F /* Manual.swift in Sources */ = {isa = PBXBuildFile; fileRef = BABC6EC608C9C0AFD60142FC /* Manual.swift */; };
 		606D463F0CAE3121EBD2D5E5 /* Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30EB3125342D05185BC3C8A0 /* Studio.swift */; };
 		73B0BAF43154417AE6368CDE /* Flow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B4A85F5FC08582B0C03A766 /* Flow.swift */; };
+		E86E7544BB3B1E510E8B2F58 /* Suggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 034900F78658E933C70D778C /* Suggestions.swift */; };
 		F71CE325D2A3F7F880648ED9 /* DemoCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 507E006F02C3DE8843E31CF2 /* DemoCheck.swift */; };
 /* End PBXBuildFile section */
 
@@ -24,6 +25,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		034900F78658E933C70D778C /* Suggestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Suggestions.swift; sourceTree = "<group>"; };
 		161B2A2BBCEA6A6DDDAAA844 /* StudioUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StudioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		30EB3125342D05185BC3C8A0 /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Studio.swift; sourceTree = "<group>"; };
 		3B4A85F5FC08582B0C03A766 /* Flow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flow.swift; sourceTree = "<group>"; };
@@ -56,6 +58,7 @@
 				507E006F02C3DE8843E31CF2 /* DemoCheck.swift */,
 				BABC6EC608C9C0AFD60142FC /* Manual.swift */,
 				30EB3125342D05185BC3C8A0 /* Studio.swift */,
+				034900F78658E933C70D778C /* Suggestions.swift */,
 			);
 			path = Studio;
 			sourceTree = "<group>";
@@ -180,6 +183,7 @@
 				F71CE325D2A3F7F880648ED9 /* DemoCheck.swift in Sources */,
 				48C6EC16D8A6B564B3C3683F /* Manual.swift in Sources */,
 				606D463F0CAE3121EBD2D5E5 /* Studio.swift in Sources */,
+				E86E7544BB3B1E510E8B2F58 /* Suggestions.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
