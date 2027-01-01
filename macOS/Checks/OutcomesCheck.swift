@@ -2,6 +2,8 @@ import Foundation
 
 // Fixture checks for the offline cache, session, history and outcome models. Arguments: repository root. No GUI or vehicle required.
 @main enum OutcomesCheck {
+    static func fails(_ body: () throws -> Void) -> Bool { do { try body(); return false } catch { return true } }
+
     static func main() throws {
         let root = URL(fileURLWithPath: CommandLine.arguments[1])
         let source = try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("src").path)
@@ -76,6 +78,8 @@ import Foundation
         precondition(Outcomes.controller(worksInCarPlay: true, controllerResponds: false) == .affected)
         precondition(Outcomes.controller(worksInCarPlay: true, controllerResponds: true) == .unaffected)
         precondition(Outcomes.controller(worksInCarPlay: nil, controllerResponds: true) == .inconclusive)
+        precondition(Outcomes.controller(worksInCarPlay: false, controllerResponds: false) == .inconclusive)
+        precondition(Outcomes.onlineServices(supported: true, repairApplied: true, restored: .present) == .verifiedRestore)
         precondition(Outcomes.onlineServices(supported: false, repairApplied: true, restored: .present) == .unsupported)
         precondition(Outcomes.onlineServices(supported: true, repairApplied: true, restored: .absent) == .pendingRepair)
         precondition(Outcomes.onlineServices(supported: true, repairApplied: false, restored: .present) == .verifiedRestore)
@@ -84,9 +88,6 @@ import Foundation
         precondition(Outcomes.legacyWireless(legacy: .absent, current: .present) == .currentOnly)
         precondition(Outcomes.legacyWireless(legacy: .present, current: .present) == .mixed)
         precondition(Outcomes.legacyWireless(legacy: .present, current: .unavailable) == .ambiguous)
-        for state in [Outcomes.LegacyWireless.none, .legacyOnly, .currentOnly, .mixed, .ambiguous] {
-            precondition(!Outcomes.cleanupRemovesCurrentBundle(state))
-        }
         precondition(Outcomes.storeStatus(.unavailable) != Outcomes.storeStatus(.absent))
 
         // #39-#43 guards
@@ -102,6 +103,8 @@ import Foundation
         precondition(!Radxa.mayTarget(.init(id: "disk0", removable: false, isSystem: true), typed: "disk0"))
         precondition(!Radxa.redacted("psk=hunter2").contains("hunter2") && !Radxa.redacted("SSID: HomeNet").contains("HomeNet"))
         precondition(Radxa.redacted("hostname=radxa") == "hostname=radxa")
+        precondition(!Radxa.redacted("wpa_passphrase Net hunter2").contains("hunter2") && !Radxa.redacted("https://user:pw@host").contains("pw"))
+        precondition(fails { _ = try Offline.scan(folder: folder.appendingPathComponent("missing")) }, "Unreadable folder must not read as empty")
 
         // #25 history and sleep
         let file = folder.appendingPathComponent("history/history.json")

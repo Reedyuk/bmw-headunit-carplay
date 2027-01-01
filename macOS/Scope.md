@@ -3,28 +3,28 @@
 The Mac app is read-only. It sends no application command to a head unit, writes no media and launches no external tool. Each entry below records what is implemented as a checked model, what is a scope decision, and what evidence is still missing. Nothing here is hardware evidence. Run `sh Checks/outcomes.sh`, `sh Checks/catalog.sh` and `cargo test --locked --manifest-path engine/Cargo.toml` from this directory.
 
 ## #20 Offline package availability
-The Packages tab hashes a chosen folder against the eight packages Windows `prefetch` caches ([Offline.swift](Studio/Offline.swift)). Empty, verified, invalid and incomplete sets are separate results. Only a fully verified set reads as complete, and even then no head unit is checked. The check compares every file hash with the Windows source. Downloading is out of scope.
+The Packages tab hashes a chosen folder against the eight packages Windows `prefetch` caches ([Offline.swift](Studio/Offline.swift)). Empty, verified, invalid and incomplete sets are separate results. Only a fully verified set reads as complete, and even then no head unit is checked. The check confirms each hash appears in the Windows source. An unreadable folder is an error, not an empty cache. Offline retry is not tested. Downloading is out of scope.
 
 ## #21 Session identity and credentials
-The Mac accepts no credentials. Unsupported: password entry, remembered credentials, key-based sessions and unit identity verification. `Authentication.compare` returns match, mismatch or unverified. The engine receives input on stdin only and its arguments are fixed, so no secret can appear in a process argument. The check asserts this.
+The Mac accepts no credentials. Unsupported: password entry, remembered credentials, key-based sessions and unit identity verification. `Authentication.compare` returns match, mismatch or unverified. The engine receives input on stdin only and its arguments are fixed, so no secret can appear in a process argument. The check asserts the argument line by source match, not by behaviour. Cancellation and log exclusion are not tested because no session exists.
 
 ## #24 Restart versus recovery
 `RestartSession` reports pending, disconnected and recovered. A closed connection never counts as a restart or as recovery, and a reconnect only counts after a close that followed a request. The Mac sends no restart command. Recovery still reads as identity unverified.
 
 ## #25 Job history and sleep
-Connection checks are recorded in a private file under Application Support. Entries hold a fixed kind, a fixed outcome and a date: no address, adapter or name. The history survives restart, keeps 50 entries and can be cleared. A sleep assertion is held only while a connection is active and is released on every stop. Not verified: behaviour across a real sleep and wake.
+Connection checks are recorded in a private file under Application Support. Entries hold a fixed kind, a fixed outcome and a date: no address, adapter or name. The history survives restart, keeps 50 entries and can be cleared. A sleep assertion is held only while a connection attempt is in progress and is released once connected and on every stop. Not verified: behaviour across a real sleep and wake.
 
 ## #26 Remote assistance and companion
 Unsupported. The Windows car-link companion has no Mac counterpart and no live remote support is claimed. `RemoteHandoff` models offer, consent, revocation and disconnection, and its report contains fixed words only.
 
 ## #27 Automation surface
-The only supported operations are the private engine actions `inspect` and `link`, both read-only, with input on stdin. Exit codes: 0 result printed, 2 unknown or missing action, 3 input rejected, 4 local read failed. Windows verbs such as `install`, `reboot` and `prefetch` are unsupported and exit 2. There is no public command line yet. Covered by the engine test `automation_exit_codes_are_stable_and_arguments_stay_private`.
+The only supported operations are the private engine actions `inspect` and `link`, both read-only, with input on stdin. Exit codes: 0 result printed, 2 unknown or missing action, 3 input rejected or unreadable, 4 local interface read failed. Results are JSON objects; there is no structured error payload. Windows verbs such as `install`, `reboot` and `prefetch` are unsupported and exit 2. There is no public command line yet. Covered by the engine test `automation_exit_codes_are_stable_and_arguments_stay_private`.
 
 ## #28 Original NBT wireless
-`WirelessAdapter.classify` returns supported, absent or unknown. Only the four USB IDs the Windows app lists as working count as supported. Every other adapter is unknown, because the Windows list names non-working models without IDs. Prerequisites and the wired fallback are stated. No adapter is read from hardware yet.
+`WirelessAdapter.classify` returns supported, absent or unknown. Only the four USB IDs the Windows app lists as working count as supported. Every other adapter is unknown, because the Windows list names non-working models without IDs. Prerequisites and the wired fallback appear on the Units entry. No adapter is read from hardware yet.
 
 ## #29, #33, #34, #35, #36 External tools, access and the in-car catalog
-The Units tab marks every external tool unavailable and launches nothing, so there is no handoff to cancel. An incompatible or missing external tool is therefore not reachable. ID6 Apps is marked ID6 only. mgu Store setup and removal are separated from in-car app management. The seven MGU store groups are labelled in-car offerings and never Mac installs. The five access entries have a per-family prerequisite table. New access methods stay out of scope per #1.
+The Units tab marks every external tool unavailable and launches nothing, so there is no handoff to cancel. An incompatible or missing external tool is therefore not reachable. ID6 Apps is marked ID6 only in text. It is not gated by detected unit generation. mgu Store setup and removal are separated from in-car app management. The seven MGU store groups are labelled in-car offerings and never Mac installs. The five access entries have a per-family prerequisite table. New access methods stay out of scope per #1.
 
 ## #30 Emergency media
 Guidance only. The Mac never creates or changes media, so cancellation and unsupported cases leave media untouched by construction.

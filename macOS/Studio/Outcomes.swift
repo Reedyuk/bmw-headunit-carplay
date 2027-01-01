@@ -73,7 +73,6 @@ enum WirelessAdapter {
         ("2357", "012E", "TP-Link Archer T3U Nano"),
         ("2C4E", "010A", "Mercusys MA30N"),
     ]
-    static let prerequisites = "Needs a supported USB Wi-Fi stick in the car and SSH that works without the unlock stick. Wired CarPlay stays available."
 
     enum Result: Equatable { case supported(String), absent, unknown }
 
@@ -96,19 +95,16 @@ enum Outcomes {
 
     /// Bench evidence is still required before a fix or its undo counts as verified.
     static func controller(worksInCarPlay: Bool?, controllerResponds: Bool?) -> Controller {
-        guard let worksInCarPlay, let controllerResponds else { return .inconclusive }
-        return worksInCarPlay && !controllerResponds ? .affected : .unaffected
+        guard let worksInCarPlay, let controllerResponds, worksInCarPlay else { return .inconclusive }
+        return controllerResponds ? .unaffected : .affected
     }
 
     enum OnlineServices: Equatable { case unsupported, pendingRepair, verifiedRestore, uncertain }
 
     static func onlineServices(supported: Bool, repairApplied: Bool, restored: Probe) -> OnlineServices {
         guard supported else { return .unsupported }
-        if repairApplied { return .pendingRepair }
-        switch restored {
-        case .present: return .verifiedRestore
-        case .absent, .unavailable: return .uncertain
-        }
+        if restored == .present { return .verifiedRestore }
+        return repairApplied ? .pendingRepair : .uncertain
     }
 
     enum LegacyWireless: Equatable { case none, legacyOnly, currentOnly, mixed, ambiguous }
@@ -122,9 +118,6 @@ enum Outcomes {
         case (.absent, .absent): .none
         }
     }
-
-    /// Cleanup may only touch the legacy add-on; the current bundle is never a removal target.
-    static func cleanupRemovesCurrentBundle(_ state: LegacyWireless) -> Bool { false }
 
     static func storeStatus(_ probe: Probe) -> String {
         switch probe {
@@ -160,11 +153,10 @@ enum Radxa {
         volume.removable && !volume.isSystem && !volume.id.isEmpty && typed == volume.id
     }
 
-    /// Removes assigned secrets from a configuration line before it reaches a log or report.
+    /// Replaces any line that mentions a secret-bearing setting before it reaches a log or report.
     static func redacted(_ line: String) -> String {
-        let secretKeys = ["psk", "password", "passphrase", "key", "token", "ssid"]
-        guard let split = line.firstIndex(where: { $0 == "=" || $0 == ":" }) else { return line }
-        let key = line[..<split].trimmingCharacters(in: .whitespaces).lowercased()
-        return secretKeys.contains { key.contains($0) } ? String(line[...split]) + " [redacted]" : line
+        let secretKeys = ["psk", "password", "passphrase", "key", "token", "ssid", "@"]
+        let lower = line.lowercased()
+        return secretKeys.contains { lower.contains($0) } ? "[redacted line]" : line
     }
 }

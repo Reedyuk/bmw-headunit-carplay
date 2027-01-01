@@ -37,7 +37,7 @@ fn link(name: &str) -> io::Result<Value> {
     Ok(json!({"state":state,"ipv4":ipv4,"linkLocal":local,"stack":stack}))
 }
 
-/// Stable automation contract: 0 result printed, 2 unknown or missing action, 3 input rejected, 4 local read failed.
+/// Stable automation contract: 0 result printed, 2 unknown or missing action, 3 input rejected or unreadable, 4 local interface read failed.
 /// Input arrives on stdin only, so no argument ever carries a secret or a path.
 fn main() {
     let action = std::env::args().nth(1);
@@ -49,15 +49,14 @@ fn main() {
         std::process::exit(3);
     }
     let result = match action.as_deref() {
-        Some("inspect") => inspect(data),
-        _ => std::str::from_utf8(&data).map_err(|_| io::ErrorKind::InvalidInput.into()).and_then(link),
+        Some("inspect") => inspect(data).map_err(|_| 3),
+        _ => std::str::from_utf8(&data)
+            .map_err(|_| 3)
+            .and_then(|name| link(name).map_err(|_| 4)),
     };
     match result {
         Ok(value) => println!("{value}"),
-        Err(error) => std::process::exit(match error.kind() {
-            io::ErrorKind::InvalidData | io::ErrorKind::InvalidInput => 3,
-            _ => 4,
-        }),
+        Err(code) => std::process::exit(code),
     }
 }
 

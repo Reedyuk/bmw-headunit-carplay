@@ -48,7 +48,7 @@ import Network
     }
 
     func clearHistory() {
-        try? history.clear()
+        do { try history.clear() } catch { return }
         records = []
     }
 
@@ -103,6 +103,7 @@ import Network
                 switch state {
                 case .ready:
                     self.timeout?.cancel()
+                    self.activity.end()
                     self.status = .connected
                     self.observeClosure(link)
                 case .waiting(let error), .failed(let error):

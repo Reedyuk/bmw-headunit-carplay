@@ -59,6 +59,7 @@ enum Offline {
 
     /// Hashes only the expected file names, streamed so large files stay out of memory.
     static func scan(folder: URL) throws -> [(Package, State)] {
+        _ = try FileManager.default.contentsOfDirectory(atPath: folder.path)
         var found: [String: String] = [:]
         for package in packages {
             let url = folder.appendingPathComponent(package.file)

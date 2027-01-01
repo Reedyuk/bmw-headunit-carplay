@@ -53,7 +53,7 @@ enum Catalog {
 
     static let entries: [Entry] = [
         .init(id: "app-nbt", unit: .nbt, name: "CarPlay + Android Auto", credit: "valinet, JayJay3071, nanaisu (nbt-aacp)", kind: .installer),
-        .init(id: "app-nbt-wireless", unit: .nbt, name: "Wireless, no phone cable", credit: "valinet, JayJay3071, nanaisu (nbt-aacp)", kind: .installer),
+        .init(id: "app-nbt-wireless", unit: .nbt, name: "Wireless, no phone cable", credit: "valinet, JayJay3071, nanaisu (nbt-aacp)", kind: .installer, detail: "Needs a supported USB Wi-Fi stick and SSH that works without the unlock stick. Wired CarPlay stays available."),
         .init(id: "app-nbt-mynbt", unit: .nbt, name: "myNBT Apps (pick yours)", credit: "Kammelleon (myNBT-iD4-Apps)", kind: .externalTool, detail: "It opens the third-party myNBT Apps Manager, a Windows .exe with no Mac build. Nothing is launched."),
         .init(id: "app-nbt-off", unit: .nbt, name: "NBT restarts again and again", credit: "esysmax", kind: .repair, detail: "Guidance only. The Windows tool writes one file to a FAT32 USB stick. The Mac never creates or changes media."),
         .init(id: "app-nbt-knob", unit: .nbt, name: "iDrive controller fix", credit: "esysmax", kind: .repair),

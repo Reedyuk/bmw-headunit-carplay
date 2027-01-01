@@ -29,7 +29,10 @@ struct JobHistory {
         try save(Array((load() + [record]).suffix(Self.limit)))
     }
 
-    func clear() throws { try? FileManager.default.removeItem(at: url) }
+    func clear() throws {
+        do { try FileManager.default.removeItem(at: url) }
+        catch CocoaError.fileNoSuchFile {}
+    }
 
     private func save(_ records: [JobRecord]) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
