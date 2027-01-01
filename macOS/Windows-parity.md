@@ -85,7 +85,7 @@ Each row links to its tracking issue. See the [pushed branch review](Branch-revi
 
 ## EVO follow-up to the baseline
 
-[Mac #12](https://github.com/Reedyuk/bmw-headunit-carplay/issues/12) had simulated EVO package flows, which f095718 replaced with read-only interface checks. The Mac app now offers no EVO package action. ID4 uses a separate bundle on Windows, and ID5 and ID6 share prerequisite and mutual exclusion rules. External utilities remain unavailable. No physical EVO hardware was tested.
+[Mac #12](https://github.com/Reedyuk/bmw-headunit-carplay/issues/12) had simulated EVO package flows, which f095718 replaced with read-only interface checks. The Mac Device tab now runs check, install, remove and restart on an NBT EVO over SSH through the Windows installer's shared unit-side code (`src/evo_ops.rs`). Unverified on hardware. ID4 uses a separate bundle on Windows, and ID5 and ID6 share prerequisite and mutual exclusion rules. External utilities remain unavailable. No physical EVO hardware was tested.
 
 ## EntryNav2 follow-up to the baseline
 
