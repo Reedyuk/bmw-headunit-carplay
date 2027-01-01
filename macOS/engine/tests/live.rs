@@ -125,3 +125,24 @@ fn ambiguous_restart_code_and_certificate_guidance_stay_read_only() {
     assert!(result.contains("Certificate read failed"));
     assert!(!result.contains("Install") && !result.contains("Reboot"));
 }
+
+#[test]
+fn automation_exit_codes_are_stable_and_arguments_stay_private() {
+    let code = |args: &[&str], input: &[u8]| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_studio-check"))
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let _ = child.stdin.take().unwrap().write_all(input);
+        child.wait().unwrap().code()
+    };
+    assert_eq!(code(&[], b""), Some(2));
+    assert_eq!(code(&["install"], b""), Some(2));
+    assert_eq!(code(&["inspect"], b"plain text log"), Some(0));
+    assert_eq!(code(&["inspect"], &[0xff, 0xfe]), Some(3));
+    assert_eq!(code(&["inspect"], b"PKnot a zip"), Some(3));
+    assert_eq!(code(&["link"], b"lo0"), Some(0));
+    assert_eq!(code(&["link"], &[0xff]), Some(3));
+}

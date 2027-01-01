@@ -21,7 +21,7 @@ enum Catalog {
             case .installer: "Installs on Windows only. No Mac installer."
             case .repair: "Repair runs on Windows only. No Mac repair."
             case .externalTool: "Opens another tool on Windows. No Mac handoff."
-            case .inCarStore: "Chosen in the in-car store. No Mac catalog."
+            case .inCarStore: "In-car offering, chosen in the car's store. Never a Mac install."
             }
         }
     }
@@ -32,30 +32,46 @@ enum Catalog {
         let name: String
         let credit: String
         let kind: Kind
-        var availability: String { "Not available on Mac · " + kind.note }
+        var detail: String? = nil
+        var availability: String { "Not available on Mac · " + kind.note + (detail.map { " " + $0 } ?? "") }
     }
+
+    struct Access: Identifiable {
+        let name, family, prerequisite: String
+        var id: String { name }
+        var availability: String { "Not available on Mac · Nothing is launched. New access methods are out of scope." }
+    }
+
+    /// The five access-related Windows entries and what each needs.
+    static let access: [Access] = [
+        .init(name: "Turn SSH on (once per car)", family: Unit.evo.rawValue, prerequisite: "Windows SSH unlocker and a wired ENET connection"),
+        .init(name: "Turn SSH on (until restart)", family: Unit.evo.rawValue, prerequisite: "Bavarian SSH Client, a Windows download"),
+        .init(name: "1. Turn SSH on (once per car)", family: Unit.mgu.rawValue, prerequisite: "Windows MGU-SSH tool"),
+        .init(name: "Access media", family: Unit.nbt.rawValue, prerequisite: "FAT32 USB stick holding the unlock file, started from iDrive Software update"),
+        .init(name: "Access configuration", family: Unit.nbt.rawValue, prerequisite: "Make SSH permanent on the Windows NBT Open SSH page"),
+    ]
 
     static let entries: [Entry] = [
         .init(id: "app-nbt", unit: .nbt, name: "CarPlay + Android Auto", credit: "valinet, JayJay3071, nanaisu (nbt-aacp)", kind: .installer),
         .init(id: "app-nbt-wireless", unit: .nbt, name: "Wireless, no phone cable", credit: "valinet, JayJay3071, nanaisu (nbt-aacp)", kind: .installer),
-        .init(id: "app-nbt-mynbt", unit: .nbt, name: "myNBT Apps (pick yours)", credit: "Kammelleon (myNBT-iD4-Apps)", kind: .externalTool),
-        .init(id: "app-nbt-off", unit: .nbt, name: "NBT restarts again and again", credit: "esysmax", kind: .repair),
+        .init(id: "app-nbt-mynbt", unit: .nbt, name: "myNBT Apps (pick yours)", credit: "Kammelleon (myNBT-iD4-Apps)", kind: .externalTool, detail: "It opens the third-party myNBT Apps Manager, a Windows .exe with no Mac build. Nothing is launched."),
+        .init(id: "app-nbt-off", unit: .nbt, name: "NBT restarts again and again", credit: "esysmax", kind: .repair, detail: "Guidance only. The Windows tool writes one file to a FAT32 USB stick. The Mac never creates or changes media."),
         .init(id: "app-nbt-knob", unit: .nbt, name: "iDrive controller fix", credit: "esysmax", kind: .repair),
         .init(id: "app-nbt-online", unit: .nbt, name: "BMW online services", credit: "esysmax", kind: .repair),
-        .init(id: "app-evo-ssh", unit: .evo, name: "Turn SSH on (once per car)", credit: "Xayanix (nbt-evo-ssh-unlocker)", kind: .externalTool),
-        .init(id: "app-evo-bavssh", unit: .evo, name: "Turn SSH on (until restart)", credit: "ssh.bavarian-aa.uk (Bavarian SSH Client, free)", kind: .externalTool),
+        .init(id: "app-evo-ssh", unit: .evo, name: "Turn SSH on (once per car)", credit: "Xayanix (nbt-evo-ssh-unlocker)", kind: .externalTool, detail: "No new access method is added on Mac."),
+        .init(id: "app-evo-bavssh", unit: .evo, name: "Turn SSH on (until restart)", credit: "ssh.bavarian-aa.uk (Bavarian SSH Client, free)", kind: .externalTool, detail: "No new access method is added on Mac."),
         .init(id: "app-evo-cpa", unit: .evo, name: "CarPlay Advanced Settings", credit: "st1ng (nbtevo-carplay-advanced)", kind: .installer),
         .init(id: "app-evo-aa", unit: .evo, name: "Android Auto", credit: "nanaisu (NBT-AAD)", kind: .installer),
         .init(id: "app-evo-id4", unit: .evo, name: "NBT Evo ID4 (iDrive 4 only)", credit: "Kordoff @ Cars Done (NBT-EVO-ID4-AACP)", kind: .installer),
         .init(id: "app-evo-hud", unit: .evo, name: "HUD Plus", credit: "LeongKY (HUD Plus)", kind: .installer),
-        .init(id: "app-evo-id6", unit: .evo, name: "ID6 Apps (pick yours)", credit: "CalgonDD (Custom-ID6-Apps)", kind: .externalTool),
+        .init(id: "app-evo-id6", unit: .evo, name: "ID6 Apps (pick yours)", credit: "CalgonDD (Custom-ID6-Apps)", kind: .externalTool, detail: "Applies to ID6 only. The external installer is a Windows x64 build and is not launched."),
         .init(id: "app-en-aa", unit: .entryNav2, name: "Android Auto", credit: "Jiraiya43 (EntryNav2-Android-Auto)", kind: .installer),
         .init(id: "app-en-cp", unit: .entryNav2, name: "Apple CarPlay", credit: "Oğuz Karcan (EntryNav2-CarPlay)", kind: .installer),
         .init(id: "app-en-boost", unit: .entryNav2, name: "BoostDeck", credit: "CallMeLewis (EntryNav-Apps)", kind: .installer),
         .init(id: "app-en-shift", unit: .entryNav2, name: "ShiftDeck", credit: "CallMeLewis (EntryNav-Apps)", kind: .installer),
         .init(id: "app-en-codes", unit: .entryNav2, name: "Engine Fault Codes", credit: "CallMeLewis (EntryNav-Apps)", kind: .installer),
-        .init(id: "app-mgu-ssh", unit: .mgu, name: "1. Turn SSH on (once per car)", credit: "cauliflowermossgrape (idrive7-8-ssh-root, MGU-SSH)", kind: .externalTool),
-        .init(id: "app-mgu-store", unit: .mgu, name: "2. mgu Store (every app below)", credit: "Robert Nisipeanu and IterioDev (mgu-store)", kind: .externalTool),
+        .init(id: "app-mgu-ssh", unit: .mgu, name: "1. Turn SSH on (once per car)", credit: "cauliflowermossgrape (idrive7-8-ssh-root, MGU-SSH)", kind: .externalTool, detail: "No new access method is added on Mac."),
+        .init(id: "app-mgu-store", unit: .mgu, name: "2. mgu Store (every app below)", credit: "Robert Nisipeanu and IterioDev (mgu-store)", kind: .externalTool, detail: "Store setup and removal need a Windows installer. Apps are managed in the car afterwards."),
         .init(id: "app-mgu-redline", unit: .mgu, name: "Redline, G-Force, timers, dyno", credit: "cauliflowermossgrape (idrive7-apps)", kind: .inCarStore),
         .init(id: "app-mgu-vitals", unit: .mgu, name: "M Vitals, Live Data, Service", credit: "cauliflowermossgrape (idrive7-apps)", kind: .inCarStore),
         .init(id: "app-mgu-edrive", unit: .mgu, name: "eDrive", credit: "cauliflowermossgrape (idrive7-apps)", kind: .inCarStore),

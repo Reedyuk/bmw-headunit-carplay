@@ -10,6 +10,9 @@ import Network
     private var interfaces: [NWInterface] = []
     private var connection: NWConnection?
     private var timeout: Task<Void, Never>?
+    private let history = JobHistory.standard
+    private let activity = ActivityGuard()
+    @Published private(set) var records: [JobRecord] = JobHistory.standard.load()
 
 
     func start() {
@@ -31,7 +34,27 @@ import Network
 
 
 
+    private func record(_ reason: LinkStatus) {
+        let outcome: JobRecord.Outcome
+        switch reason {
+        case .ended: outcome = .ended
+        case .timeout: outcome = .timeout
+        case .denied: outcome = .denied
+        case .unavailable: outcome = .unavailable
+        default: outcome = .cancelled
+        }
+        try? history.append(JobRecord(kind: .connectionCheck, outcome: outcome, date: Date()))
+        records = history.load()
+    }
+
+    func clearHistory() {
+        try? history.clear()
+        records = []
+    }
+
     func stop(_ reason: LinkStatus = .disconnected) {
+        if connection != nil { record(reason) }
+        activity.end()
         timeout?.cancel()
         connection?.cancel()
         connection = nil
@@ -68,6 +91,7 @@ import Network
         guard !active else { return }
 
         guard let adapter = interfaces.first(where: { $0.name == selection }) else { return }
+        activity.begin()
         let parameters = NWParameters.tcp
         parameters.requiredInterface = adapter
         let link = NWConnection(host: .ipv4(address), port: port, using: parameters)
@@ -173,6 +197,13 @@ struct Manual: View {
                     Text("Enter a private or link-local IPv4 address.")
                 }
             }.disabled(link.active)
+            Section("Recent checks · stored on this Mac, no addresses or names") {
+                if link.records.isEmpty { Text("No checks yet").foregroundStyle(.secondary) }
+                ForEach(Array(link.records.suffix(5).reversed().enumerated()), id: \.offset) { _, record in
+                    Text("\(record.date.formatted(date: .abbreviated, time: .shortened)) · \(record.outcome.rawValue)")
+                }
+                if !link.records.isEmpty { Button("Clear history") { link.clearHistory() } }
+            }
             Section {
                 LabeledContent("Status") { Text(link.status.rawValue) }
                 HStack {

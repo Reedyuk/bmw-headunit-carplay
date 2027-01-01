@@ -37,21 +37,28 @@ fn link(name: &str) -> io::Result<Value> {
     Ok(json!({"state":state,"ipv4":ipv4,"linkLocal":local,"stack":stack}))
 }
 
-fn main() -> io::Result<()> {
-    let mut data = Vec::new();
-    io::stdin()
-        .take(32 * 1024 * 1024 + 1)
-        .read_to_end(&mut data)?;
-    if data.len() > 32 * 1024 * 1024 {
-        return Err(io::ErrorKind::InvalidData.into());
+/// Stable automation contract: 0 result printed, 2 unknown or missing action, 3 input rejected, 4 local read failed.
+/// Input arrives on stdin only, so no argument ever carries a secret or a path.
+fn main() {
+    let action = std::env::args().nth(1);
+    if !matches!(action.as_deref(), Some("inspect" | "link")) {
+        std::process::exit(2);
     }
-    let result = match std::env::args().nth(1).as_deref() {
-        Some("inspect") => inspect(data)?,
-        Some("link") => link(std::str::from_utf8(&data).map_err(|_| io::ErrorKind::InvalidInput)?)?,
-        _ => return Err(io::ErrorKind::InvalidInput.into()),
+    let mut data = Vec::new();
+    if io::stdin().take(32 * 1024 * 1024 + 1).read_to_end(&mut data).is_err() || data.len() > 32 * 1024 * 1024 {
+        std::process::exit(3);
+    }
+    let result = match action.as_deref() {
+        Some("inspect") => inspect(data),
+        _ => std::str::from_utf8(&data).map_err(|_| io::ErrorKind::InvalidInput.into()).and_then(link),
     };
-    println!("{result}");
-    Ok(())
+    match result {
+        Ok(value) => println!("{value}"),
+        Err(error) => std::process::exit(match error.kind() {
+            io::ErrorKind::InvalidData | io::ErrorKind::InvalidInput => 3,
+            _ => 4,
+        }),
+    }
 }
 
 #[path = "../../../src/diagnostics.rs"]

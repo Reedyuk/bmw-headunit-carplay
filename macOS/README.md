@@ -15,6 +15,10 @@ There is no live head-unit data collection, installation, removal or configurati
 
 The Units tab lists the Windows catalog families and tools. Each entry states that it is not available on the Mac. About shows the Mac version, the Windows release the catalog tracks, credits and licences. Run `sh Checks/catalog.sh` from macOS to compare the catalog with `src/gui.rs` and `Cargo.toml`. Pass a built app path as an argument to check the packaged version. Update status is not implemented (#17).
 
+## Scope decisions
+
+[Scope.md](Scope.md) records per follow-up what is implemented, what is out of scope and what evidence is missing. The Packages tab checks a folder of cached packages. Recent checks keep a private local history. Run `sh Checks/outcomes.sh` for the fixture checks.
+
 ## Verification
 
 Run from this directory on an unlocked Mac.

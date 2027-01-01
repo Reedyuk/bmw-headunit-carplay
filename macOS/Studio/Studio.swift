@@ -27,6 +27,7 @@ struct Root: View {
         TabView {
             Manual().tabItem { Text("Diagnostics") }
             CatalogView().tabItem { Text("Units") }
+            PackagesView().tabItem { Text("Packages") }
             AboutView().tabItem { Text("About") }
         }.frame(minWidth: 800, minHeight: 700)
     }

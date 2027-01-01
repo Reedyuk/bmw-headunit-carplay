@@ -1,0 +1,36 @@
+# Mac scope decisions for the #15 follow-ups
+
+The Mac app is read-only. It sends no application command to a head unit, writes no media and launches no external tool. Each entry below records what is implemented as a checked model, what is a scope decision, and what evidence is still missing. Nothing here is hardware evidence. Run `sh Checks/outcomes.sh`, `sh Checks/catalog.sh` and `cargo test --locked --manifest-path engine/Cargo.toml` from this directory.
+
+## #20 Offline package availability
+The Packages tab hashes a chosen folder against the eight packages Windows `prefetch` caches ([Offline.swift](Studio/Offline.swift)). Empty, verified, invalid and incomplete sets are separate results. Only a fully verified set reads as complete, and even then no head unit is checked. The check compares every file hash with the Windows source. Downloading is out of scope.
+
+## #21 Session identity and credentials
+The Mac accepts no credentials. Unsupported: password entry, remembered credentials, key-based sessions and unit identity verification. `Authentication.compare` returns match, mismatch or unverified. The engine receives input on stdin only and its arguments are fixed, so no secret can appear in a process argument. The check asserts this.
+
+## #24 Restart versus recovery
+`RestartSession` reports pending, disconnected and recovered. A closed connection never counts as a restart or as recovery, and a reconnect only counts after a close that followed a request. The Mac sends no restart command. Recovery still reads as identity unverified.
+
+## #25 Job history and sleep
+Connection checks are recorded in a private file under Application Support. Entries hold a fixed kind, a fixed outcome and a date: no address, adapter or name. The history survives restart, keeps 50 entries and can be cleared. A sleep assertion is held only while a connection is active and is released on every stop. Not verified: behaviour across a real sleep and wake.
+
+## #26 Remote assistance and companion
+Unsupported. The Windows car-link companion has no Mac counterpart and no live remote support is claimed. `RemoteHandoff` models offer, consent, revocation and disconnection, and its report contains fixed words only.
+
+## #27 Automation surface
+The only supported operations are the private engine actions `inspect` and `link`, both read-only, with input on stdin. Exit codes: 0 result printed, 2 unknown or missing action, 3 input rejected, 4 local read failed. Windows verbs such as `install`, `reboot` and `prefetch` are unsupported and exit 2. There is no public command line yet. Covered by the engine test `automation_exit_codes_are_stable_and_arguments_stay_private`.
+
+## #28 Original NBT wireless
+`WirelessAdapter.classify` returns supported, absent or unknown. Only the four USB IDs the Windows app lists as working count as supported. Every other adapter is unknown, because the Windows list names non-working models without IDs. Prerequisites and the wired fallback are stated. No adapter is read from hardware yet.
+
+## #29, #33, #34, #35, #36 External tools, access and the in-car catalog
+The Units tab marks every external tool unavailable and launches nothing, so there is no handoff to cancel. An incompatible or missing external tool is therefore not reachable. ID6 Apps is marked ID6 only. mgu Store setup and removal are separated from in-car app management. The seven MGU store groups are labelled in-car offerings and never Mac installs. The five access entries have a per-family prerequisite table. New access methods stay out of scope per #1.
+
+## #30 Emergency media
+Guidance only. The Mac never creates or changes media, so cancellation and unsupported cases leave media untouched by construction.
+
+## #31, #32, #37, #38 Repair outcomes and store status
+`Outcomes` models controller fixtures (affected, unaffected, inconclusive), online services (unsupported, pending repair, verified restore, uncertain), legacy wireless cleanup (legacy only, current only, mixed, ambiguous, never removing the current bundle) and mgu Store status (an unavailable check is not shown as missing). Separate bench evidence is required before any repair or undo is claimed.
+
+## #39–#43 Radxa and removable media
+Left open. `Radxa` holds pure guards only: board health (absent, reachable, unhealthy), setup completion versus readiness after restart, a target guard that needs the typed identifier to equal a removable non-system volume, and redaction of network secrets. No image writing, card configuration, bridge setup or media restoration exists. These issues need disposable media and a board for the required evidence.
