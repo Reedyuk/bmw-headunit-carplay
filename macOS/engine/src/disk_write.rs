@@ -145,6 +145,23 @@ fn packed_sum(file: &mut std::fs::File) -> R<(u64, String)> {
     Ok((len, sum.finalize().iter().map(|b| format!("{b:02x}")).collect()))
 }
 
+/// Stops the image stream as soon as the app drops the cancel file, so a write can be abandoned at the next block.
+struct Cancellable<'a, T> {
+    inner: T,
+    file: Option<&'a str>,
+    hit: &'a std::cell::Cell<bool>,
+}
+
+impl<T: Read> Read for Cancellable<'_, T> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.file.is_some_and(|f| std::path::Path::new(f).exists()) {
+            self.hit.set(true);
+            return Err(std::io::Error::new(std::io::ErrorKind::Other, "cancelled"));
+        }
+        self.inner.read(buf)
+    }
+}
+
 /// Radxa OS onto the named card with the home Wi-Fi in its first-boot file; every byte is read back.
 pub(crate) fn make(d: &dyn Disks, request: &Value, image: &Image, say: &mut dyn FnMut(&str)) -> R<Value> {
     let text = |k: &str| request[k].as_str().unwrap_or("");
@@ -162,8 +179,15 @@ pub(crate) fn make(d: &dyn Disks, request: &Value, image: &Image, say: &mut dyn 
     d.diskutil(&["unmountDisk", &t.disk])?;
     let mut card = d.open(&t.disk)?;
     std::io::Seek::rewind(&mut file).map_err(|e| e.to_string())?;
-    let mut xz = lzma_rust2::XzReader::new(std::io::BufReader::with_capacity(1 << 20, file), false);
-    write_card(&mut xz, &mut card, image.unpacked, |phase, done| say(&format!("card {phase} {}%", done * 100 / image.unpacked)))?;
+    let hit = std::cell::Cell::new(false);
+    let mut xz = lzma_rust2::XzReader::new(Cancellable { inner: std::io::BufReader::with_capacity(1 << 20, file), file: request["cancel"].as_str(), hit: &hit }, false);
+    if let Err(e) = write_card(&mut xz, &mut card, image.unpacked, |phase, done| say(&format!("card {phase} {}%", done * 100 / image.unpacked))) {
+        return Err(if hit.get() {
+            format!("Cancelled part-way. {} holds an unfinished card and will not start. Write it again, or restore it as a stick.", t.disk)
+        } else {
+            e
+        });
+    }
     edit_config(&mut card, |t| edit_before(t, ssid, pass))?;
     drop(card);
     Ok(json!({"written": t.disk, "bytes": image.unpacked}))
@@ -324,6 +348,27 @@ mod tests {
         let missing = json!({"disk": "disk4", "confirm": "disk4", "image": "/nonexistent.img.xz", "ssid": "Home", "password": "pass1234"});
         assert!(make(&m, &missing, &Image { unpacked: 1, ..Image::official() }, &mut |_| {}).unwrap_err().contains("cannot read the Radxa image"));
         assert!(!changed(&m));
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn a_cancelled_write_stops_and_says_the_card_is_unfinished() {
+        let dir = std::env::temp_dir().join(format!("radxa-cancel-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let raw = dir.join("card.img");
+        std::fs::write(&raw, vec![7u8; 4 << 20]).unwrap();
+        if !Command::new("xz").arg("-kf").arg(&raw).status().is_ok_and(|s| s.success()) {
+            return; // no xz on this machine
+        }
+        let packed = dir.join("card.img.xz");
+        let (len, sha256) = packed_sum(&mut std::fs::File::open(&packed).unwrap()).unwrap();
+        let image = Image { sha256, packed: len, unpacked: 4 << 20 };
+        let cancel = dir.join("cancel");
+        std::fs::write(&cancel, b"").unwrap();
+        let m = mac();
+        let req = json!({"disk": "disk4", "confirm": "disk4", "image": packed.to_str().unwrap(), "ssid": "Home", "password": "pass1234", "cancel": cancel.to_str().unwrap()});
+        let err = make(&m, &req, &image, &mut |_| {}).unwrap_err();
+        assert!(err.starts_with("Cancelled part-way") && err.contains("disk4"), "{err}");
         std::fs::remove_dir_all(dir).ok();
     }
 
