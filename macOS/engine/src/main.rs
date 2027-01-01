@@ -69,6 +69,16 @@ fn link(name: &str) -> io::Result<Value> {
     Ok(json!({"state":state,"ipv4":ipv4,"linkLocal":local,"stack":stack}))
 }
 
+/// Runs one JSON-in action: exit 3 for unreadable input or an error coded 3, otherwise `{"ok":…}` with the result or message.
+fn envelope(data: &[u8], action: impl FnOnce(&Value) -> Result<Value, (i32, String)>) -> Result<Value, i32> {
+    let request = serde_json::from_slice::<Value>(data).map_err(|_| 3)?;
+    match action(&request) {
+        Ok(v) => Ok(json!({"ok": true, "result": v})),
+        Err((3, _)) => Err(3),
+        Err((_, message)) => Ok(json!({"ok": false, "error": message})),
+    }
+}
+
 /// Stable automation contract: 0 result printed, 2 unknown or missing action, 3 input rejected or unreadable, 4 local interface read failed.
 /// Input arrives on stdin only, so no argument ever carries a secret or a path.
 fn main() {
@@ -84,32 +94,14 @@ fn main() {
         Some("inspect") => inspect(data).map_err(|_| 3),
         Some("media") => std::str::from_utf8(&data).map_err(|_| 3).and_then(|xml| media::list(xml).map_err(|_| 3)),
         Some("radxa-card") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| radxa::card(&r)),
-        Some("radxa") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| match radxa::board(&r) {
-            Ok(v) => Ok(json!({"ok": true, "result": v})),
-            Err((3, _)) => Err(3),
-            Err((_, message)) => Ok(json!({"ok": false, "error": message})),
-        }),
-        Some("radxa-setup") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| match radxa::setup(&r) {
-            Ok(v) => Ok(json!({"ok": true, "result": v})),
-            Err((3, _)) => Err(3),
-            Err((_, message)) => Ok(json!({"ok": false, "error": message})),
-        }),
-        Some("media-restore") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| match disk_write::restore(&disk_write::System, &r) {
-            Ok(v) => Ok(json!({"ok": true, "result": v})),
-            Err(message) => Ok(json!({"ok": false, "error": message})),
-        }),
-        Some("radxa-make") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| {
+        Some("radxa") => envelope(&data, radxa::board),
+        Some("radxa-setup") => envelope(&data, radxa::setup),
+        Some("media-restore") => envelope(&data, |r| disk_write::restore(&disk_write::System, r).map_err(|e| (5, e))),
+        Some("radxa-make") => envelope(&data, |r| {
             let mut progress = |line: &str| eprintln!("{line}");
-            match disk_write::make(&disk_write::System, &r, &disk_write::Image::official(), &mut progress) {
-                Ok(v) => Ok(json!({"ok": true, "result": v})),
-                Err(message) => Ok(json!({"ok": false, "error": message})),
-            }
+            disk_write::make(&disk_write::System, r, &disk_write::Image::official(), &mut progress).map_err(|e| (5, e))
         }),
-        Some("unit") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| match unit::run(&r) {
-            Ok(v) => Ok(json!({"ok": true, "result": v})),
-            Err((3, _)) => Err(3),
-            Err((_, message)) => Ok(json!({"ok": false, "error": message})),
-        }),
+        Some("unit") => envelope(&data, unit::run),
         _ => std::str::from_utf8(&data)
             .map_err(|_| 3)
             .and_then(|name| link(name).map_err(|_| 4)),
