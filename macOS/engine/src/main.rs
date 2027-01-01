@@ -10,6 +10,8 @@ mod ssh_profiles;
 mod evo_ops;
 mod nbt;
 mod unit;
+#[cfg(test)]
+mod unit_tests;
 pub(crate) use nbt::Nbt;
 pub(crate) use ssh_profiles::LINK;
 pub(crate) use unit_probe::{safe_name, sha256_hex};

@@ -1687,6 +1687,7 @@ name = "studio-check"
 version = "0.1.0"
 dependencies = [
  "nix 0.32.0",
+ "rand",
  "russh",
  "serde_json",
  "sha2 0.10.9",
