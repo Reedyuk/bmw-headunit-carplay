@@ -14,6 +14,13 @@ mod radxa_card;
 #[path = "../../../src/radxa_diag.rs"]
 #[allow(dead_code)]
 mod radxa_diag;
+#[path = "../../../src/card_image.rs"]
+#[allow(dead_code)]
+mod card_image;
+#[path = "../../../src/radxa_setup.rs"]
+#[allow(dead_code)]
+mod radxa_setup;
+mod disk_write;
 mod media;
 mod radxa;
 mod nbt;
@@ -66,7 +73,7 @@ fn link(name: &str) -> io::Result<Value> {
 /// Input arrives on stdin only, so no argument ever carries a secret or a path.
 fn main() {
     let action = std::env::args().nth(1);
-    if !matches!(action.as_deref(), Some("inspect" | "link" | "unit" | "media" | "radxa" | "radxa-card")) {
+    if !matches!(action.as_deref(), Some("inspect" | "link" | "unit" | "media" | "radxa" | "radxa-card" | "radxa-setup" | "media-restore" | "radxa-make")) {
         std::process::exit(2);
     }
     let mut data = Vec::new();
@@ -81,6 +88,22 @@ fn main() {
             Ok(v) => Ok(json!({"ok": true, "result": v})),
             Err((3, _)) => Err(3),
             Err((_, message)) => Ok(json!({"ok": false, "error": message})),
+        }),
+        Some("radxa-setup") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| match radxa::setup(&r) {
+            Ok(v) => Ok(json!({"ok": true, "result": v})),
+            Err((3, _)) => Err(3),
+            Err((_, message)) => Ok(json!({"ok": false, "error": message})),
+        }),
+        Some("media-restore") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| match disk_write::restore(&disk_write::System, &r) {
+            Ok(v) => Ok(json!({"ok": true, "result": v})),
+            Err(message) => Ok(json!({"ok": false, "error": message})),
+        }),
+        Some("radxa-make") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| {
+            let mut progress = |line: &str| eprintln!("{line}");
+            match disk_write::make(&disk_write::System, &r, &disk_write::Image::official(), &mut progress) {
+                Ok(v) => Ok(json!({"ok": true, "result": v})),
+                Err(message) => Ok(json!({"ok": false, "error": message})),
+            }
         }),
         Some("unit") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| match unit::run(&r) {
             Ok(v) => Ok(json!({"ok": true, "result": v})),

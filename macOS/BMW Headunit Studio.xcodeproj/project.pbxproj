@@ -22,7 +22,9 @@
 		BD5F3F0831EFF099BF17A154 /* Transport.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB9A7EAB9ABEE70074285684 /* Transport.swift */; };
 		BDDB0C3E39918DFE128035F1 /* CatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16213AEC3A294CF44D2FB8FD /* CatalogView.swift */; };
 		DBA6A4DD4BCE81F588EEF387 /* Device.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53072CB16F5AAFA4BF3AB3A1 /* Device.swift */; };
+		DF8752A020342A5254BCB2E4 /* DisksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F839E3D560FBB91D59F207B /* DisksView.swift */; };
 		E86E7544BB3B1E510E8B2F58 /* Suggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 034900F78658E933C70D778C /* Suggestions.swift */; };
+		E91D861147A86CCFE0108350 /* DiskWrite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 984BB6141B0A874F78754419 /* DiskWrite.swift */; };
 		EB809F532D7B9EDC9CD7C008 /* Offline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CF7720D0164132B7AD5CC10 /* Offline.swift */; };
 		F383D8609494A3C65A2174FE /* Outcomes.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6874F46BEDF208D5F7F91E /* Outcomes.swift */; };
 		F85A57EE66467A282A846A26 /* Media.swift in Sources */ = {isa = PBXBuildFile; fileRef = 694058F85B9EC034C92BFF6C /* Media.swift */; };
@@ -41,6 +43,7 @@
 
 /* Begin PBXFileReference section */
 		034900F78658E933C70D778C /* Suggestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Suggestions.swift; sourceTree = "<group>"; };
+		0F839E3D560FBB91D59F207B /* DisksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisksView.swift; sourceTree = "<group>"; };
 		161B2A2BBCEA6A6DDDAAA844 /* StudioUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StudioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		16213AEC3A294CF44D2FB8FD /* CatalogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogView.swift; sourceTree = "<group>"; };
 		163D4BC42CD7E74DAE96CCC1 /* Units.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Units.swift; sourceTree = "<group>"; };
@@ -52,6 +55,7 @@
 		4322C4BF86E9D3F7A50D2640 /* RealUnit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealUnit.swift; sourceTree = "<group>"; };
 		53072CB16F5AAFA4BF3AB3A1 /* Device.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Device.swift; sourceTree = "<group>"; };
 		694058F85B9EC034C92BFF6C /* Media.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Media.swift; sourceTree = "<group>"; };
+		984BB6141B0A874F78754419 /* DiskWrite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskWrite.swift; sourceTree = "<group>"; };
 		9C7E0B7EE339CFBDB5C4CD8E /* DeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceView.swift; sourceTree = "<group>"; };
 		A7EDCE963D44C6843818881C /* Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Demo.swift; sourceTree = "<group>"; };
 		BABC6EC608C9C0AFD60142FC /* Manual.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Manual.swift; sourceTree = "<group>"; };
@@ -90,6 +94,8 @@
 				A7EDCE963D44C6843818881C /* Demo.swift */,
 				53072CB16F5AAFA4BF3AB3A1 /* Device.swift */,
 				9C7E0B7EE339CFBDB5C4CD8E /* DeviceView.swift */,
+				0F839E3D560FBB91D59F207B /* DisksView.swift */,
+				984BB6141B0A874F78754419 /* DiskWrite.swift */,
 				2C8AA7C508A58BAA9DC4273D /* History.swift */,
 				F5680D2DF7721C8C8032DB72 /* Link.swift */,
 				BABC6EC608C9C0AFD60142FC /* Manual.swift */,
@@ -230,6 +236,8 @@
 				3CE0E5253A6112304FF49350 /* Demo.swift in Sources */,
 				DBA6A4DD4BCE81F588EEF387 /* Device.swift in Sources */,
 				FB477647506B175005B136AF /* DeviceView.swift in Sources */,
+				E91D861147A86CCFE0108350 /* DiskWrite.swift in Sources */,
+				DF8752A020342A5254BCB2E4 /* DisksView.swift in Sources */,
 				80BC714C13EEF40E2E02BF67 /* History.swift in Sources */,
 				87F125191405E62F929E9396 /* Link.swift in Sources */,
 				48C6EC16D8A6B564B3C3683F /* Manual.swift in Sources */,

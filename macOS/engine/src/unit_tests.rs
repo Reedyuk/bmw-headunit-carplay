@@ -23,6 +23,10 @@ struct Script {
     install: (u32, String),
     restart: u32,
     radxa: String,
+    // what a Radxa says about itself to the setup's first question
+    info: String,
+    // the next command containing this text loses its connection, once
+    drop: Option<String>,
     files: HashMap<String, Vec<u8>>,
     log: Vec<String>,
 }
@@ -48,6 +52,12 @@ fn answer(s: &mut Script, cmd: &str, stdin: &[u8]) -> (u32, Vec<u8>) {
     let cmd = cmd.split_once("export PATH; ").map_or(cmd, |(_, c)| c).to_string();
     s.log.push(cmd.clone());
     let text = |t: &str| (0, t.as_bytes().to_vec());
+    if cmd.starts_with("uname -sm") {
+        return text(&s.info.clone());
+    }
+    if cmd.starts_with("command -v avahi-browse") {
+        return text("HAVE\n");
+    }
     if cmd.contains("== board") {
         return text(&s.radxa.clone());
     }
@@ -118,6 +128,15 @@ impl server::Handler for Session1 {
 
     async fn channel_eof(&mut self, channel: ChannelId, session: &mut Session) -> Result<(), Self::Error> {
         if let Some((cmd, stdin)) = self.pending.remove(&channel) {
+            {
+                let mut s = self.shared.lock().unwrap();
+                if s.drop.as_ref().is_some_and(|d| cmd.contains(d.as_str())) {
+                    s.log.push(cmd.clone());
+                    s.drop = None;
+                    session.close(channel)?;
+                    return Ok(());
+                }
+            }
             let (code, out) = answer(&mut self.shared.lock().unwrap(), &cmd, &stdin);
             session.data(channel, out)?;
             session.exit_status_request(channel, code)?;
@@ -412,4 +431,66 @@ fn a_prepared_card_is_read_without_its_secrets() {
     assert_eq!(crate::radxa::card(&json!({"text": "hello\n"})).unwrap()["state"], "incompatible");
     assert_eq!(crate::radxa::card(&json!({"text": null})).unwrap()["state"], "missing");
     assert_eq!(crate::radxa::card(&json!({})).err(), Some(3));
+}
+
+const ZERO3W: &str = "Linux aarch64\nRadxa ZERO 3W\nDebian GNU/Linux 12 (bookworm)\n";
+
+fn setup_on(port: u16) -> Result<Value, (i32, String)> {
+    crate::radxa::setup(&json!({"host": "127.0.0.1", "port": port, "password": PASSWORD}))
+}
+
+fn setup_log(s: &Script) -> Vec<&String> {
+    s.log.iter().filter(|c| c.contains("nbt-finish") || c.contains("cat >")).collect()
+}
+
+#[test]
+fn setup_copies_every_file_then_only_starts_the_finish_job() {
+    let (port, shared, _rt) = serve(Script { info: ZERO3W.into(), ..Default::default() });
+    let r = setup_on(port).unwrap();
+    assert_eq!(r["started"], "confirmed");
+    let s = shared.lock().unwrap();
+    assert_eq!(s.log.iter().filter(|c| c.contains("cat >")).count(), 8);
+    // the finish job is the last thing sent: what follows (setup, restart) is the board's own
+    assert!(s.log.last().unwrap().contains("systemd-run --unit=nbt-finish"));
+    assert!(r["log"].as_array().unwrap().iter().all(|l| !l.as_str().unwrap().contains(PASSWORD)));
+}
+
+#[test]
+fn a_board_that_is_not_a_radxa_or_has_the_old_image_changes_nothing() {
+    for (info, why) in [("Linux x86_64\n", "not a Radxa"), ("Linux aarch64\nRadxa ZERO 3W\nNO-NCM\n", "Wrong Radxa OS image")] {
+        let (port, shared, _rt) = serve(Script { info: info.into(), ..Default::default() });
+        let err = setup_on(port).err().unwrap();
+        assert!(err.1.contains(why), "{err:?}");
+        assert!(setup_log(&shared.lock().unwrap()).is_empty(), "{info}");
+    }
+}
+
+#[test]
+fn a_connection_lost_while_copying_is_an_error_and_a_retry_completes() {
+    let (port, shared, _rt) = serve(Script { info: ZERO3W.into(), drop: Some("nbt-bridge.py".into()), ..Default::default() });
+    let err = setup_on(port).err().unwrap();
+    assert_eq!(err.0, 5);
+    assert!(!shared.lock().unwrap().log.iter().any(|c| c.contains("nbt-finish")), "never started");
+    assert_eq!(setup_on(port).unwrap()["started"], "confirmed");
+}
+
+#[test]
+fn a_connection_lost_as_the_finish_job_starts_is_unconfirmed_not_an_error() {
+    let (port, _, _rt) = serve(Script { info: ZERO3W.into(), drop: Some("nbt-finish".into()), ..Default::default() });
+    let r = setup_on(port).unwrap();
+    assert_eq!(r["started"], "unconfirmed");
+    assert!(r["log"].as_array().unwrap().iter().any(|l| l.as_str().unwrap().contains("connection ended")));
+}
+
+#[test]
+fn started_is_not_ready_the_next_reading_says_which() {
+    for (log, setup, healthy) in [("nbt-setup: step 2\n", "unfinished", true), ("EXIT 0\n", "completed", true), ("nbt-setup: missing x\nEXIT 1\n", "failed 1", false), ("", "notStarted", true)] {
+        let out = HEALTHY.replace("EXIT 0\n", log);
+        let (port, _, _rt) = serve(Script { radxa: out, ..Default::default() });
+        let r = board(port);
+        assert_eq!((r["setup"].as_str().unwrap(), r["healthy"].as_bool().unwrap()), (setup, healthy), "{log}");
+    }
+    // a board that is still away (restarting) is an error, not a state
+    let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    assert!(crate::radxa::board(&json!({"host": "127.0.0.1", "port": closed, "password": "x"})).is_err());
 }

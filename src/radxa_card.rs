@@ -1,5 +1,6 @@
-// Reading a Radxa card's first-boot file (before.txt on the card's config partition) without changing it.
-// Shared by the Windows tool (which writes the block) and the Mac engine (which only checks it).
+// A Radxa card's first-boot file (before.txt on the card's config partition): the block the Windows tool and the Mac engine
+// write, and a read-only check of it. Shared by both.
+use crate::R;
 pub const BEGIN: &str = "# nbt-aa begin";
 pub const END: &str = "# nbt-aa end";
 
@@ -67,6 +68,42 @@ pub fn inspect(text: &str) -> Report {
     report
 }
 
+/// rsetup splits first-boot lines on spaces and has no quoting: refuse what it would cut
+pub fn wifi_ok(ssid: &str, pass: &str) -> R<()> {
+    let plain = |s: &str| s.chars().all(|c| c.is_ascii_graphic());
+    if ssid.is_empty() || !plain(ssid) {
+        return Err("Home Wi-Fi name: needed, and without spaces or special letters (the Radxa's first-boot file cannot take them). Use the phone hotspot with a simple name if needed.".into());
+    }
+    if !pass.is_empty() && (!plain(pass) || pass.len() < 8 || pass.len() > 63) {
+        return Err("Home Wi-Fi password: 8-63 characters without spaces.".into());
+    }
+    Ok(())
+}
+
+/// our block in before.txt: replaced on every run, put before the line that removes the first-boot package
+pub fn edit_before(text: &str, ssid: &str, pass: &str) -> String {
+    let mut lines: Vec<&str> = Vec::new();
+    let mut skip = false;
+    for l in text.lines() {
+        let t = l.trim_end_matches('\r');
+        if t == BEGIN {
+            skip = true;
+        } else if t == END {
+            skip = false;
+        } else if !skip {
+            lines.push(t);
+        }
+    }
+    let wifi = if pass.is_empty() { format!("connect_wi-fi {ssid}") } else { format!("connect_wi-fi {ssid} {pass}") };
+    // rsetup may run before NetworkManager has scanned: each line retries ~10 s, three lines give it ~30-45 s
+    let block = [BEGIN, "no_fail", "update_hostname BMW-CarPlay", "enable_service ssh", wifi.as_str(), wifi.as_str(), wifi.as_str(), END];
+    let at = lines.iter().position(|l| l.starts_with("remove_packages")).unwrap_or(lines.len());
+    let mut out: Vec<&str> = lines[..at].to_vec();
+    out.extend(block);
+    out.extend(&lines[at..]);
+    out.join("\n") + "\n" // LF only: a CR would end up inside the Wi-Fi password
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,5 +138,28 @@ mod tests {
     fn foreign_files_are_incompatible() {
         assert_eq!(inspect("").state, State::Incompatible);
         assert_eq!(inspect("hello\nworld\n").state, State::Incompatible);
+    }
+
+    #[test]
+    fn first_boot_block_goes_before_package_removal_and_replaces_itself() {
+        let orig = "no_fail\nadd_user rock rock\nif headless enable_service ssh\nremove_packages rsetup-config-first-boot\n";
+        let a = edit_before(orig, "Home", "secret123");
+        let i_block = a.find(BEGIN).unwrap();
+        assert!(i_block < a.find("remove_packages").unwrap());
+        assert!(a.contains("enable_service ssh\nconnect_wi-fi Home secret123\n") && a.matches("connect_wi-fi Home secret123\n").count() == 3);
+        let b = edit_before(&a, "Other", "");
+        assert_eq!(b.matches(BEGIN).count(), 1);
+        assert!(b.contains("connect_wi-fi Other\n") && !b.contains("Home"));
+        assert!(!edit_before(&orig.replace('\n', "\r\n"), "H", "").contains('\r'));
+    }
+
+    #[test]
+    fn wifi_values_rsetup_would_cut_are_refused() {
+        assert!(wifi_ok("Home", "secret123").is_ok());
+        assert!(wifi_ok("Home", "").is_ok());
+        assert!(wifi_ok("My Home", "secret123").is_err());
+        assert!(wifi_ok("Home", "with space1").is_err());
+        assert!(wifi_ok("Home", "short").is_err());
+        assert!(wifi_ok("", "secret123").is_err());
     }
 }

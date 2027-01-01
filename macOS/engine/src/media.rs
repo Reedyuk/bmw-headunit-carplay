@@ -70,7 +70,7 @@ fn unescape(s: &str) -> String {
     s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
 }
 
-fn parse(xml: &str) -> Option<Value> {
+pub(crate) fn parse(xml: &str) -> Option<Value> {
     let mut r = Reader { rest: xml };
     loop {
         let (_, t) = r.tag()?;

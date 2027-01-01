@@ -6,7 +6,7 @@ Apple silicon, macOS 15 or later. Open the Studio scheme in Xcode 26 with stable
 
 The Device tab can check, install, remove and restart CarPlay Advanced Settings on an NBT EVO over SSH, using the same unit-side code as the Windows installer. It asks for the unit's root password, the official release zip and (for install) a backup folder, and confirms before any change. These writes have not been run against a real head unit from the Mac yet.
 
-The Radxa tab is read-only: it reads a Radxa bridge board's status over SSH and checks a mounted prepared card's first-boot file (it never shows the Wi-Fi password). Creating or configuring cards stays in the Windows tool; neither check has been run against real hardware.
+The Radxa tab reads a Radxa bridge board's status over SSH, checks a mounted prepared card's first-boot file (it never shows the Wi-Fi password) and, after a tick, sets the board up ("started" is shown apart from "ready after restart"). The Disks tab restores a stick to FAT32 and writes the Radxa card, only to a whole external disk whose name you type to confirm. None of this has run against real hardware ([#47](https://github.com/Reedyuk/bmw-headunit-carplay/issues/47)). The app is sandboxed, so writing a raw disk is probably refused there; the same engine works from Terminal: `echo '{"disk":"disk4","confirm":"disk4","image":"/path/radxa.img.xz","ssid":"Home","password":"…"}' | sudo studio-check radxa-make`.
 
 ## Read-only diagnostics
 
@@ -38,7 +38,7 @@ cargo test --locked --manifest-path engine/Cargo.toml
 xcodebuild -scheme Studio -destination 'platform=macOS,arch=arm64' CODE_SIGN_IDENTITY=- test
 ```
 
-All eight UI tests pass on the development Mac, including the real open and save panels with a cancelled save, the demo log in dark appearance and the scripted-unit walkthrough through the normal Diagnostics and Device tabs and the Device tab with its actions disabled. VoiceOver and keyboard-only navigation are not verified.
+All ten UI tests pass on the development Mac, including the real open and save panels with a cancelled save, the demo log in dark appearance and the scripted-unit walkthrough through the normal Diagnostics and Device tabs the Device tab with its actions disabled, Radxa setup and the typed disk confirmation. The dark-appearance log test is occasionally flaky in its file panel typing and passes on rerun. VoiceOver and keyboard-only navigation are not verified.
 
 ## Report verification for #22
 

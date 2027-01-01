@@ -7,12 +7,37 @@ struct BoardReport: Decodable, Equatable {
     let setUp, healthy: Bool
     let ssid: String?
     let todo: [String]
+    /// what the board's own setup log says: notStarted, unfinished, completed or "failed <code>"
+    let setup: String
+
+    var setupLine: String? {
+        switch setup {
+        case "completed": return "Setup finished on the board"
+        case "unfinished": return "Setup started but the board has not finished (or lost power). Check again in a minute."
+        case "notStarted": return nil
+        default: return "Setup failed on the board (\(setup)). Set it up again."
+        }
+    }
 
     var lines: [String] {
         var values = ["\(model) at \(host)", setUp ? "Car Wi-Fi \(ssid ?? "set")" : "Bridge not set up yet"]
+        if let setupLine { values.append(setupLine) }
         values += services.map { "\($0.name): \($0.active ? "running" : "not running")" }
-        values += healthy ? ["Healthy. Pair the iPhone with \"\(bluetoothName)\" once."] : todo.map { "To do: \($0)" }
+        values += healthy ? ["\(setup == "completed" ? "Ready after restart" : "Healthy"). Pair the iPhone with \"\(bluetoothName)\" once."] : todo.map { "To do: \($0)" }
         return values
+    }
+}
+
+struct SetupStart: Decodable, Equatable {
+    /// "confirmed": the board said it began finishing. "unconfirmed": the connection ended first.
+    let started: String
+    let log: [String]
+
+    var lines: [String] {
+        let head = started == "confirmed"
+            ? "Setup started. The board finishes by itself and restarts as the car Wi-Fi in about a minute. It is not ready yet: check it again after that."
+            : "The connection ended as the board began finishing. Check the board again in a minute to see whether setup ran."
+        return [head] + log.filter { !$0.isEmpty }
     }
 }
 
@@ -32,10 +57,12 @@ struct CardReport: Decodable, Equatable {
     }
 }
 
-/// Reads a Radxa bridge board and a prepared card. Read-only: nothing here writes to the board or the card.
+/// Reads a Radxa bridge board and a prepared card (read-only), and sets a board up once the user confirmed.
 protocol RadxaSource {
     func board(host: String, password: String) async throws -> BoardReport
     func card(beforeText: String?) async throws -> CardReport
+    /// Installs the bridge on the board and starts its own finish job. The only write here: the caller confirms first.
+    func setUp(host: String, password: String) async throws -> SetupStart
 }
 
 struct EngineRadxa: RadxaSource {
@@ -44,6 +71,15 @@ struct EngineRadxa: RadxaSource {
     func board(host: String, password: String) async throws -> BoardReport {
         let body = try JSONSerialization.data(withJSONObject: ["host": host, "password": password])
         let envelope: Envelope = try await Engine.run("radxa", adapter: String(decoding: body, as: UTF8.self))
+        guard envelope.ok, let result = envelope.result else { throw RadxaError(message: envelope.error ?? "No answer from the board") }
+        return result
+    }
+
+    private struct SetupEnvelope: Decodable { let ok: Bool; let result: SetupStart?; let error: String? }
+
+    func setUp(host: String, password: String) async throws -> SetupStart {
+        let body = try JSONSerialization.data(withJSONObject: ["host": host, "password": password])
+        let envelope: SetupEnvelope = try await Engine.run("radxa-setup", adapter: String(decoding: body, as: UTF8.self))
         guard envelope.ok, let result = envelope.result else { throw RadxaError(message: envelope.error ?? "No answer from the board") }
         return result
     }
@@ -62,7 +98,11 @@ struct ScriptedRadxa: RadxaSource {
     func board(host: String, password: String) async throws -> BoardReport {
         BoardReport(host: host, model: "Radxa ZERO 3W", bluetoothName: "BMW NBT",
                     services: ["nbt-gadget", "nbt-bridge", "bluetooth", "avahi-daemon", "NetworkManager"].map { .init(name: $0, active: true) },
-                    setUp: true, healthy: true, ssid: "NBT-CarPlay", todo: [])
+                    setUp: true, healthy: true, ssid: "NBT-CarPlay", todo: [], setup: "completed")
+    }
+
+    func setUp(host: String, password: String) async throws -> SetupStart {
+        SetupStart(started: "confirmed", log: ["Board: Linux aarch64 Radxa ZERO 3W", "  copy nbt-setup.sh"])
     }
 
     func card(beforeText: String?) async throws -> CardReport {
@@ -73,7 +113,9 @@ struct ScriptedRadxa: RadxaSource {
 @MainActor final class RadxaCheck: ObservableObject {
     @Published var host = ""
     @Published var password = ""
+    @Published var confirmSetup = false
     @Published private(set) var lines: [String] = ["Not checked yet"]
+    @Published private(set) var setupLines: [String] = ["Not started"]
     private let source: RadxaSource
 
     init(source: RadxaSource) { self.source = source }
@@ -87,6 +129,20 @@ struct ScriptedRadxa: RadxaSource {
             do { lines = try await source.board(host: address, password: secret).lines }
             catch let error as RadxaError { lines = [error.message] }
             catch { lines = ["Could not read the board"] }
+        }
+    }
+
+    func setUpBoard() {
+        let address = host.trimmingCharacters(in: .whitespaces)
+        guard !address.isEmpty else { setupLines = ["Enter the board's address first"]; return }
+        guard confirmSetup else { setupLines = ["Tick the box first: setup installs software on the board and restarts it"]; return }
+        setupLines = ["Setting up the board… (a few minutes)"]
+        confirmSetup = false
+        let secret = password.isEmpty ? "rock" : password
+        Task {
+            do { setupLines = try await source.setUp(host: address, password: secret).lines }
+            catch let error as RadxaError { setupLines = [error.message] }
+            catch { setupLines = ["Could not set up the board"] }
         }
     }
 

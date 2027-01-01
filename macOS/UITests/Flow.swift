@@ -171,7 +171,7 @@ extension Flow {
         app.descendants(matching: .any)["Device"].firstMatch.click()
         app.buttons["refreshMedia"].click()
         XCTAssertTrue(app.staticTexts["disk4 · 14.8 GB · Holds /Volumes/DEMO STICK"].waitForExistence(timeout: 10)
-            || app.staticTexts.containing(NSPredicate(format: "value CONTAINS 'disk4'")).firstMatch.waitForExistence(timeout: 5))
+            || app.staticTexts.matching(NSPredicate(format: "value CONTAINS 'disk4'")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Erase"].exists || app.buttons["Format"].exists)
     }
 
@@ -189,5 +189,47 @@ extension Flow {
         XCTAssertTrue(app.staticTexts["Radxa ZERO 3W at 192.168.1.50"].waitForExistence(timeout: 10))
         app.buttons["Check prepared card"].click()
         XCTAssertTrue(app.staticTexts["Ready: first boot joins \"Home\" with a password."].waitForExistence(timeout: 10))
+    }
+
+    @MainActor func testRadxaSetupSaysStartedNotReady() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--scripted-unit"]
+        app.launch()
+        app.descendants(matching: .any)["Radxa"].firstMatch.click()
+        app.textFields["radxaHost"].click()
+        app.textFields["radxaHost"].typeText("192.168.1.50")
+        app.buttons["setUpRadxa"].click()
+        XCTAssertTrue(app.staticTexts["Tick the box first: setup installs software on the board and restarts it"].waitForExistence(timeout: 5))
+        app.descendants(matching: .any)["confirmSetup"].firstMatch.click()
+        app.buttons["setUpRadxa"].click()
+        let started = app.staticTexts["setupLine0"]
+        XCTAssertTrue(started.waitForExistence(timeout: 10))
+        XCTAssertTrue((started.value as? String ?? "").hasPrefix("Setup started."))
+        XCTAssertTrue((started.value as? String ?? "").contains("not ready yet"))
+        let ready = { (0..<12).contains { app.staticTexts["radxaLine\($0)"].exists && (app.staticTexts["radxaLine\($0)"].value as? String ?? "").contains("Ready after restart") } }
+        XCTAssertFalse(ready())
+        app.buttons["checkRadxa"].click()
+        XCTAssertTrue(app.staticTexts["radxaLine0"].waitForExistence(timeout: 10))
+        XCTAssertTrue(ready())
+    }
+
+    @MainActor func testDisksNeedTheDiskNameTypedBeforeAnythingIsWritten() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--scripted-unit"]
+        app.launch()
+        app.descendants(matching: .any)["Disks"].firstMatch.click()
+        app.buttons["pick-disk4"].click()
+        XCTAssertFalse(app.buttons["restoreStick"].isEnabled)
+        let confirm = app.textFields["confirmDisk"]
+        confirm.click()
+        confirm.typeText("disk5")
+        XCTAssertFalse(app.buttons["restoreStick"].isEnabled)
+        confirm.typeKey("a", modifierFlags: .command)
+        confirm.typeText("disk4")
+        XCTAssertTrue(app.buttons["restoreStick"].isEnabled)
+        XCTAssertFalse(app.buttons["writeCard"].isEnabled)
+        app.buttons["restoreStick"].click()
+        XCTAssertTrue(app.staticTexts["Restored disk4 as a normal stick."].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["restoreStick"].isEnabled)
     }
 }

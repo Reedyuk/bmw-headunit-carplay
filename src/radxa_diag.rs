@@ -68,6 +68,29 @@ pub fn check_todo(out: &str) -> Vec<String> {
     v
 }
 
+#[derive(Debug, PartialEq)]
+pub enum SetupState {
+    /// no setup log: setup never ran (or its log is gone)
+    NotStarted,
+    /// a log without a result: the board is still finishing, or lost power before it ended
+    Unfinished,
+    Completed,
+    Failed(String),
+}
+
+/// What the board's own setup log says, apart from whether the bridge is up now: setup ending well is not the same as
+/// the restarted board being ready (see `todo` for that).
+pub fn setup_state(out: &str) -> SetupState {
+    let log = out.lines().skip_while(|l| *l != "== setup log").skip(1).take_while(|l| !l.starts_with("== ")).filter(|l| !l.trim().is_empty());
+    let log: Vec<&str> = log.collect();
+    match log.iter().rev().find_map(|l| l.trim().strip_prefix("EXIT ")) {
+        Some("0") => SetupState::Completed,
+        Some(code) => SetupState::Failed(code.trim().into()),
+        None if log.is_empty() => SetupState::NotStarted,
+        None => SetupState::Unfinished,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -80,6 +103,15 @@ mod tests {
         let t = check_todo(bad);
         assert!(t.len() == 2 && t[0].contains("error 1") && t[1].contains("85 C"));
         assert!(check_todo("== temperature\n\n").is_empty()); // no sensor: nothing said
+    }
+
+    #[test]
+    fn setup_log_tells_finished_from_failed_from_unfinished() {
+        let with = |log: &str| format!("== temperature\n40 C\n== setup log\n{log}== bridge log\nx\n");
+        assert_eq!(setup_state(&with("nbt-setup: done.\nEXIT 0\n")), SetupState::Completed);
+        assert_eq!(setup_state(&with("nbt-setup: missing: dnsmasq\nEXIT 1\n")), SetupState::Failed("1".into()));
+        assert_eq!(setup_state(&with("nbt-setup: step 2\n")), SetupState::Unfinished);
+        assert_eq!(setup_state(&with("")), SetupState::NotStarted);
     }
 
     #[test]

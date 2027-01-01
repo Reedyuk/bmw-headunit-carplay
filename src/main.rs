@@ -10,6 +10,7 @@
 //! reboot. CLI: NBT-CarPlay [install|check|logs|reboot|uninstall|stick-normal|off-stick|ssh-stick|ssh-open|cic-stick|cic-update|cic-remove|cic-result|id6-installer|mynbt-apps|mgu-first-install|mgu-uninstall|mgu-status|mgu-ssh|evo-ssh|bav-ssh|online-fix|online-undo|knob-fix|knob-unfix|wireless-remove|radxa-sd|radxa-setup|radxa-check] [--host IP] [--port 22] [--user root] [--password PW]
 //!      [--slot a|b] [--force] [--payload DIR] [--gateway IP] [--carplay (EntryNav2: Apple CarPlay, not Android Auto)]
 #![windows_subsystem = "windows"]
+mod card_image;
 mod cic;
 mod encarplay;
 mod evoaa;
@@ -29,6 +30,7 @@ mod privacy;
 mod radxa;
 mod radxa_card;
 mod radxa_diag;
+mod radxa_setup;
 mod sdcard;
 mod sshopen;
 mod wifi;
