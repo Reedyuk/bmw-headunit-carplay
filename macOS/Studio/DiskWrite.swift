@@ -100,6 +100,7 @@ struct ScriptedDiskWriter: DiskWriter {
     @Published private(set) var busy = false
     @Published private(set) var writingCard = false
     private var cancelFile: URL?
+    private var cancelRequested = false
     @Published private(set) var message = "Nothing written"
     private let writer: DiskWriter
 
@@ -130,19 +131,25 @@ struct ScriptedDiskWriter: DiskWriter {
     func cancel() {
         guard writingCard, let cancelFile else { return }
         FileManager.default.createFile(atPath: cancelFile.path, contents: nil)
-        message = "Cancelling… the card will be left unfinished"
+        cancelRequested = true
+        message = "Cancelling… if the image is still being written the card is left unfinished"
     }
 
     private func run(_ start: String, _ reload: @escaping () async -> Void, _ work: @escaping () async throws -> String) {
         busy = true
         message = start
         Task {
-            do { message = try await work() }
+            do {
+                let done = try await work()
+                // the engine looks for a cancel only while the image is being written; the check phase runs to the end
+                message = cancelRequested ? "Cancel came too late, so the write finished. " + done : done
+            }
             catch let error as DiskWriteError { message = error.message }
             catch { message = "The write failed. Take the disk out, put it in again and check it before using it." }
             confirm = ""
             if let cancelFile { try? FileManager.default.removeItem(at: cancelFile) }
             cancelFile = nil
+            cancelRequested = false
             writingCard = false
             busy = false
             await reload()
