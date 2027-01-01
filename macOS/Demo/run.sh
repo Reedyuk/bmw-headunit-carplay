@@ -9,16 +9,21 @@ mkdir -p "$out"
 rm -f "$out/demo-nbt-log.zip"
 (cd Demo/nbt-log && zip -q -X "$out/demo-nbt-log.zip" ./*)
 
+pkill -x "BMW Headunit Studio" 2>/dev/null || true
+
 xcodebuild -scheme Studio -destination 'platform=macOS,arch=arm64' \
   CODE_SIGN_IDENTITY=- -derivedDataPath "$out/build" build -quiet
 
 app=$(find "$out/build/Build/Products" -name 'BMW Headunit Studio.app' -maxdepth 3 | head -1)
 echo "Demo log: $out/demo-nbt-log.zip"
 echo "App:      $app"
+printf %s "$out/demo-nbt-log.zip" | pbcopy
 [ "${1:-}" = "--no-launch" ] || open "$app"
 cat <<EOF
 
-In the app: Diagnostics > Open log… > press Cmd-Shift-G, paste
+The zip path is on your clipboard. The app window opens now; if it does not
+appear, look for it in the Dock.
+In the app: Diagnostics > Open log… > press Cmd-Shift-G, paste (Cmd-V)
   $out/demo-nbt-log.zip
 then Preview imported report. Expected findings include
   Root volume • 524288 KiB available
