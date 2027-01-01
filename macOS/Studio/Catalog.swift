@@ -82,10 +82,17 @@ enum About {
         "Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)",
     ]
 
+    static let makerTools = "iDrive controller fix · BMW online services fix · Make SD card, Make it normal again · Wi-Fi list and one-click set-up for the Radxa · Install for someone · Check, with a code and the next step for every error"
+    static let extraCredits: [Catalog.Unit: [String]] = [
+        .nbt: ["HU Tool's author (NBT-SSH unlock file in Open SSH, with permission)"],
+        .evo: ["Bavarian SSH Client's author (Bavarian SSH Client, free)"],
+    ]
+
     /// Unique credits per family, in catalog order.
     static func credits(for unit: Catalog.Unit) -> [String] {
         var seen = Set<String>()
-        return Catalog.entries(for: unit).map(\.credit).filter { $0 != "esysmax" && seen.insert($0).inserted }
+        let listed = Catalog.entries(for: unit).map(\.credit).filter { $0 != maker && seen.insert($0).inserted }
+        return listed + (extraCredits[unit] ?? [])
     }
 
     static func version(_ bundle: Bundle = .main) -> String {

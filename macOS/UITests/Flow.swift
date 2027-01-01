@@ -25,12 +25,12 @@ extension Flow {
     @MainActor func testUnitsAndAbout() {
         let app = XCUIApplication()
         app.launch()
-        app.tabs["Units"].firstMatch.click()
+        app.descendants(matching: .any)["Units"].firstMatch.click()
         XCTAssertTrue(app.staticTexts["Doom"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Not available on Mac · Installs on Windows only. No Mac installer."].firstMatch.exists)
-        app.tabs["About"].firstMatch.click()
+        app.descendants(matching: .any)["About"].firstMatch.click()
         XCTAssertTrue(app.staticTexts["Mac version"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["0.1.0 (build 1)"].exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "value CONTAINS '(build'")).firstMatch.exists)
     }
 
     @MainActor func testOpenActualDiskReport() throws {

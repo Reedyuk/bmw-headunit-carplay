@@ -14,7 +14,6 @@ struct CatalogView: View {
                             Text(entry.name)
                             Text(entry.availability).font(.callout).foregroundStyle(.secondary)
                         }
-                        .accessibilityElement(children: .combine)
                     }
                 }
             }
@@ -32,6 +31,10 @@ struct AboutView: View {
                 LabeledContent("Made by") { Link(About.maker, destination: About.makerURL) }
                 Text(About.licence)
                 Text("Updates are not available in this build.").foregroundStyle(.secondary)
+            }
+            Section("Fixes and tools by \(About.maker)") {
+                Text(About.makerTools)
+                Text("These Windows tools are not available on the Mac.").foregroundStyle(.secondary)
             }
             Section("Credits: what runs in the car is their work") {
                 Text("This app installs nothing. Give these projects a star on GitHub.").foregroundStyle(.secondary)
