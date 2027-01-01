@@ -12,9 +12,20 @@ sh Demo/run.sh
 
 The script zips `nbt-log/` to `/tmp/bmw-studio-demo/demo-nbt-log.zip`, builds the app and launches it. Use `--no-launch` to build only.
 
-## Simulated device walkthrough
+## Scripted unit walkthrough
 
-Open the **Demo** tab. Every screen carries the banner "Simulated · no device is contacted and nothing is installed". Press Connect, Check, Install package (five timed steps), then try Simulate disconnect. An interrupted install is never shown as success: Recover re-checks and you retry. After a full install, Remove package returns the unit to "Removed". Reset, or leaving the tab, clears all state. `Studio/Demo.swift` holds only in-memory state and uses no network, files or processes.
+`run.sh` launches the app with `--scripted-unit`. The app itself does not change: there is no Demo tab and no banner. Only the network layer is swapped at start-up (`Studio/Transport.swift`), so the Diagnostics and Device tabs run their normal code.
+
+1. Diagnostics tab: the adapter list shows `en-sim`. Choose it, pick the suggested `169.254.199.99` (or type it), press **Connect**.
+2. Device tab: the unit reads "Simulated NBT EVO ID5 · Connected". Press **Check readiness**, then **Install or update apps** (five timed steps).
+3. To interrupt an install, press **Disconnect** on Diagnostics mid-install. The Device tab shows "Interrupted" and Remove stays disabled. Connect again and the unit returns to "Ready"; an interrupted install is never treated as success.
+4. After a full install, **Remove apps** returns the unit to "Removed".
+
+Any other address fails to connect, as with no unit attached. Nothing touches the network or files. `Studio/Demo.swift` holds the in-memory state.
+
+## With a real unit
+
+Without the flag the app uses the real network (`NWPathMonitor`, ARP suggestions, a TCP connection). The Device tab always lists the actions but keeps them all disabled with a reason, because the Mac app sends no commands to a unit.
 
 ## Try it with a log
 

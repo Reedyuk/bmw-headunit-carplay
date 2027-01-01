@@ -1,126 +1,6 @@
 import SwiftUI
 import Network
 
-@MainActor final class WiredLink: ObservableObject {
-    @Published private(set) var adapters: [String] = []
-    @Published var selection = ""
-    @Published private(set) var status: LinkStatus = .disconnected
-    var active: Bool { status == .connecting || status == .connected }
-    private let monitor = NWPathMonitor(requiredInterfaceType: .wiredEthernet)
-    private var interfaces: [NWInterface] = []
-    private var connection: NWConnection?
-    private var timeout: Task<Void, Never>?
-    private let history = JobHistory.standard
-    private let activity = ActivityGuard()
-    @Published private(set) var records: [JobRecord] = JobHistory.standard.load()
-
-
-    func start() {
-
-        monitor.pathUpdateHandler = { [weak self] path in
-            let wired = path.availableInterfaces.filter { $0.type == .wiredEthernet }
-            Task { @MainActor in
-                guard let self else { return }
-                self.interfaces = wired
-                self.adapters = wired.map(\.name)
-                if !self.adapters.contains(self.selection) {
-                    self.stop()
-                    self.selection = self.adapters.first ?? ""
-                }
-            }
-        }
-        monitor.start(queue: .main)
-    }
-
-
-
-    private func record(_ reason: LinkStatus) {
-        let outcome: JobRecord.Outcome
-        switch reason {
-        case .ended: outcome = .ended
-        case .timeout: outcome = .timeout
-        case .denied: outcome = .denied
-        case .unavailable: outcome = .unavailable
-        default: outcome = .cancelled
-        }
-        try? history.append(JobRecord(kind: .connectionCheck, outcome: outcome, date: Date()))
-        records = history.load()
-    }
-
-    func clearHistory() {
-        do { try history.clear() } catch { return }
-        records = []
-    }
-
-    func stop(_ reason: LinkStatus = .disconnected) {
-        if connection != nil { record(reason) }
-        activity.end()
-        timeout?.cancel()
-        connection?.cancel()
-        connection = nil
-        status = reason
-    }
-
-    func close() {
-        monitor.cancel()
-        stop()
-    }
-
-    private func observeClosure(_ link: NWConnection) {
-        link.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self, weak link] _, _, complete, error in
-            Task { @MainActor in
-                guard let self, let link, self.connection === link else { return }
-                if complete || error != nil {
-                    self.stop(.ended)
-                } else {
-                    self.observeClosure(link)
-                }
-            }
-        }
-    }
-
-    private func handleFailure(_ error: NWError, denied: Bool) {
-        if case .posix(let code) = error, code == .EPERM || code == .EACCES {
-            stop(.denied)
-        } else {
-            stop(denied ? .denied : .unavailable)
-        }
-    }
-
-    func connect(_ address: IPv4Address, port: NWEndpoint.Port) {
-        guard !active else { return }
-
-        guard let adapter = interfaces.first(where: { $0.name == selection }) else { return }
-        activity.begin()
-        let parameters = NWParameters.tcp
-        parameters.requiredInterface = adapter
-        let link = NWConnection(host: .ipv4(address), port: port, using: parameters)
-        connection = link
-        status = .connecting
-        link.stateUpdateHandler = { [weak self, weak link] state in
-            Task { @MainActor in
-                guard let self, let link, self.connection === link else { return }
-                switch state {
-                case .ready:
-                    self.timeout?.cancel()
-                    self.activity.end()
-                    self.status = .connected
-                    self.observeClosure(link)
-                case .waiting(let error), .failed(let error):
-                    self.handleFailure(error, denied: link.currentPath?.unsatisfiedReason == .localNetworkDenied)
-                default: break
-                }
-            }
-        }
-        timeout = Task { [weak self, weak link] in
-            try? await Task.sleep(for: .seconds(8))
-            guard !Task.isCancelled, let link, self?.connection === link else { return }
-            self?.stop(.timeout)
-        }
-        link.start(queue: .main)
-    }
-}
-
 struct Manual: View {
     @State private var readings: [String] = []
     @ObservedObject var link: WiredLink
@@ -136,7 +16,7 @@ struct Manual: View {
         let adapter = link.selection
         guard !adapter.isEmpty, !link.active else { return }
         do {
-            let results = try await Suggestions.cached(on: adapter)
+            let results = try await link.suggestions(on: adapter)
             guard !Task.isCancelled, link.selection == adapter, !link.active else { return }
             matches = results
             if suggested && !results.contains(target) {

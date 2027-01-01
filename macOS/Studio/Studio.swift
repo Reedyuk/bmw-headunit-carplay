@@ -23,19 +23,29 @@ import UniformTypeIdentifiers
 }
 
 struct Root: View {
-    @StateObject private var link = WiredLink()
+    @StateObject private var link: WiredLink
+    @StateObject private var unit: UnitActions
+
+    init() {
+        let scripted = ProcessInfo.processInfo.arguments.contains("--scripted-unit")
+        _link = StateObject(wrappedValue: WiredLink(transport: scripted ? ScriptedTransport() : WiredTransport()))
+        _unit = StateObject(wrappedValue: scripted ? ScriptedUnit() : UnitActions())
+    }
 
     var body: some View {
         TabView {
             Manual(link: link).tabItem { Text("Diagnostics") }
-            DeviceView(link: link).tabItem { Text("Device") }
-            DemoView().tabItem { Text("Demo") }
+            DeviceView(link: link, unit: unit).tabItem { Text("Device") }
             CatalogView().tabItem { Text("Units") }
             PackagesView().tabItem { Text("Packages") }
             AboutView().tabItem { Text("About") }
         }.frame(minWidth: 800, minHeight: 700)
             .onAppear { link.start() }
-            .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in link.close() }
+            .onChange(of: link.status) { unit.linkChanged(link.status) }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+                unit.shutdown()
+                link.close()
+            }
     }
 }
 

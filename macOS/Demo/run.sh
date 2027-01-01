@@ -18,12 +18,13 @@ app=$(find "$out/build/Build/Products" -name 'BMW Headunit Studio.app' -maxdepth
 echo "Demo log: $out/demo-nbt-log.zip"
 echo "App:      $app"
 printf %s "$out/demo-nbt-log.zip" | pbcopy
-[ "${1:-}" = "--no-launch" ] || open "$app"
+[ "${1:-}" = "--no-launch" ] || open "$app" --args --scripted-unit
 cat <<EOF
 
 The zip path is on your clipboard. The app window opens now; if it does not
 appear, look for it in the Dock.
-In the app: Diagnostics > Open log… > press Cmd-Shift-G, paste (Cmd-V)
+Scripted unit: Diagnostics > adapter en-sim > 169.254.199.99 > Connect, then the Device tab.
+Log: Diagnostics > Open log… > press Cmd-Shift-G, paste (Cmd-V)
   $out/demo-nbt-log.zip
 then Preview imported report. Expected findings include
   Root volume • 524288 KiB available

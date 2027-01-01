@@ -2,7 +2,6 @@ import Foundation
 
 /// A scripted head unit for demonstrations. It holds state only: no network, no files, no processes.
 struct DemoSession: Equatable {
-    static let banner = "Simulated · no device is contacted and nothing is installed"
     static let unit = "Simulated NBT EVO ID5"
     static let steps = ["Confirm target", "Stage package", "Write files", "Verify files", "Restart unit"]
 

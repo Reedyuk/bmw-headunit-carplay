@@ -114,28 +114,38 @@ extension Flow {
 
 
 extension Flow {
-    @MainActor func testSimulatedDemoWalkthrough() {
+    @MainActor func testScriptedUnitWalkthroughThroughNormalFlow() {
         let app = XCUIApplication()
+        app.launchArguments = ["--scripted-unit"]
         app.launch()
-        app.descendants(matching: .any)["Demo"].firstMatch.click()
-        XCTAssertTrue(app.staticTexts["demoBanner"].waitForExistence(timeout: 5))
-        let status = app.staticTexts["demoStatus"]
-        XCTAssertEqual(status.value as? String, "Not connected")
-        XCTAssertFalse(app.buttons["Install package"].isEnabled)
+        let target = app.textFields["Target IPv4"]
+        XCTAssertTrue(target.waitForExistence(timeout: 5))
+        target.click()
+        target.typeText("169.254.199.99")
         app.buttons["Connect"].click()
-        app.buttons["Check"].click()
-        app.buttons["Install package"].click()
-        app.buttons["Simulate disconnect"].click()
-        XCTAssertEqual(status.value as? String, "Interrupted")
-        XCTAssertFalse(app.buttons["Remove package"].isEnabled)
-        app.buttons["Recover"].click()
-        XCTAssertEqual(status.value as? String, "Ready")
-        app.buttons["Install package"].click()
-        let done = NSPredicate(format: "value == 'Installed and verified'")
-        expectation(for: done, evaluatedWith: status)
-        waitForExpectations(timeout: 15)
-        app.buttons["Remove package"].click()
-        XCTAssertEqual(status.value as? String, "Removed")
+        app.descendants(matching: .any)["Device"].firstMatch.click()
+        let line = app.staticTexts["deviceHeadline"]
+        func headline(has text: String) {
+            expectation(for: NSPredicate(format: "value CONTAINS %@", text), evaluatedWith: line)
+            waitForExpectations(timeout: 15)
+        }
+        headline(has: "Connected")
+        app.buttons["Check readiness"].click()
+        headline(has: "Ready")
+        app.buttons["Install or update apps"].click()
+        app.descendants(matching: .any)["Diagnostics"].firstMatch.click()
+        app.buttons["Disconnect"].click()
+        app.descendants(matching: .any)["Device"].firstMatch.click()
+        headline(has: "Interrupted")
+        XCTAssertFalse(app.buttons["Remove apps"].isEnabled)
+        app.descendants(matching: .any)["Diagnostics"].firstMatch.click()
+        app.buttons["Connect"].click()
+        app.descendants(matching: .any)["Device"].firstMatch.click()
+        headline(has: "Ready")
+        app.buttons["Install or update apps"].click()
+        headline(has: "Installed and verified")
+        app.buttons["Remove apps"].click()
+        headline(has: "Removed")
     }
 }
 

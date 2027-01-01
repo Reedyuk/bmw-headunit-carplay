@@ -33,7 +33,6 @@ import Foundation
 
         s.disconnect()
         precondition(s == DemoSession(), "disconnect leaves no state")
-        precondition(DemoSession.banner.contains("no device is contacted"))
         print("demo ok")
     }
 }

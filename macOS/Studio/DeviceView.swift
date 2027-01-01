@@ -2,24 +2,27 @@ import SwiftUI
 
 struct DeviceView: View {
     @ObservedObject var link: WiredLink
+    @ObservedObject var unit: UnitActions
 
     var body: some View {
         Form {
             Section {
                 Text("Device").font(.largeTitle.bold())
-                Text(DeviceActions.headline(for: link.status)).accessibilityIdentifier("deviceHeadline")
+                Text(unit.headline).accessibilityIdentifier("deviceHeadline")
+                if let progress = unit.progress { ProgressView(value: progress) }
             }
             Section("Actions") {
-                ForEach(DeviceActions.names, id: \.self) { name in
+                ForEach(unit.actions) { action in
                     VStack(alignment: .leading) {
-                        Button(name) {}.disabled(true)
-                        Text(DeviceActions.reason(for: link.status)).font(.callout).foregroundStyle(.secondary)
+                        Button(action.name) { unit.perform(action.name) }.disabled(!action.enabled)
+                        Text(action.reason).font(.callout).foregroundStyle(.secondary)
                     }
                 }
             }
-            Section {
-                Text("To see these actions working against a simulated unit, use the Demo tab.")
-                    .foregroundStyle(.secondary)
+            if !unit.log.isEmpty {
+                Section("Activity") {
+                    ForEach(Array(unit.log.enumerated()), id: \.offset) { Text($1) }
+                }
             }
         }.formStyle(.grouped)
     }
