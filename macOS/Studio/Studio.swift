@@ -23,14 +23,19 @@ import UniformTypeIdentifiers
 }
 
 struct Root: View {
+    @StateObject private var link = WiredLink()
+
     var body: some View {
         TabView {
-            Manual().tabItem { Text("Diagnostics") }
+            Manual(link: link).tabItem { Text("Diagnostics") }
+            DeviceView(link: link).tabItem { Text("Device") }
             DemoView().tabItem { Text("Demo") }
             CatalogView().tabItem { Text("Units") }
             PackagesView().tabItem { Text("Packages") }
             AboutView().tabItem { Text("About") }
         }.frame(minWidth: 800, minHeight: 700)
+            .onAppear { link.start() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in link.close() }
     }
 }
 

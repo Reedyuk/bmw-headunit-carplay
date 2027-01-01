@@ -123,7 +123,7 @@ import Network
 
 struct Manual: View {
     @State private var readings: [String] = []
-    @StateObject private var link = WiredLink()
+    @ObservedObject var link: WiredLink
     @State private var target = ""
     @State private var port = "6801"
 
@@ -225,7 +225,6 @@ struct Manual: View {
         }
         .formStyle(.grouped)
         .frame(minWidth: 800, minHeight: 700)
-        .onAppear { link.start() }
         .onChange(of: link.selection) {
             matches = []
             target = ""
@@ -239,6 +238,5 @@ struct Manual: View {
                 do { try await Task.sleep(for: .seconds(15)) } catch { return }
             } while !Task.isCancelled
         }
-        .onDisappear { link.close() }
     }
 }

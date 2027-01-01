@@ -138,3 +138,17 @@ extension Flow {
         XCTAssertEqual(status.value as? String, "Removed")
     }
 }
+
+extension Flow {
+    @MainActor func testDeviceTabListsActionsDisabledWithoutUnit() {
+        let app = XCUIApplication()
+        app.launch()
+        app.descendants(matching: .any)["Device"].firstMatch.click()
+        XCTAssertTrue(app.staticTexts["deviceHeadline"].waitForExistence(timeout: 5))
+        for name in ["Check readiness", "Install or update apps", "Remove apps", "Restart unit", "Save unit logs"] {
+            let button = app.buttons[name]
+            XCTAssertTrue(button.exists, name)
+            XCTAssertFalse(button.isEnabled, name)
+        }
+    }
+}
