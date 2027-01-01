@@ -11,6 +11,10 @@ Apple silicon, macOS 15 or later. Open the Studio scheme in Xcode 26 with stable
 
 There is no live head-unit data collection, installation, removal or configuration. Branch-review.md and Windows-parity.md describe the earlier prototype.
 
+## Units and About
+
+The Units tab lists the Windows catalog families and tools. Each entry states that it is not available on the Mac. About shows the Mac version, the Windows release the catalog tracks, credits and licences. Run `sh Checks/catalog.sh` from macOS to compare the catalog with `src/gui.rs` and `Cargo.toml`. Pass a built app path as an argument to check the packaged version. Update status is not implemented (#17).
+
 ## Verification
 
 Run from this directory on an unlocked Mac.

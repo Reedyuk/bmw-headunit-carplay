@@ -1,0 +1,96 @@
+import Foundation
+
+/// The supported unit families and tools from the Windows catalog (src/gui.rs APPS).
+/// No entry is actionable on the Mac; Checks/catalog.sh compares this list with the Windows source.
+enum Catalog {
+    static let windowsVersion = "1.3.3"
+
+    enum Unit: String, CaseIterable {
+        case nbt = "NBT (iDrive 4)"
+        case evo = "NBT EVO (iDrive 5 / 6)"
+        case entryNav2 = "EntryNav2"
+        case mgu = "iDrive 7 / 8 (MGU)"
+        case cic = "CIC (iDrive 3)"
+    }
+
+    enum Kind {
+        case installer, repair, externalTool, inCarStore
+
+        var note: String {
+            switch self {
+            case .installer: "Installs on Windows only. No Mac installer."
+            case .repair: "Repair runs on Windows only. No Mac repair."
+            case .externalTool: "Opens another tool on Windows. No Mac handoff."
+            case .inCarStore: "Chosen in the in-car store. No Mac catalog."
+            }
+        }
+    }
+
+    struct Entry: Identifiable {
+        let id: String
+        let unit: Unit
+        let name: String
+        let credit: String
+        let kind: Kind
+        var availability: String { "Not available on Mac · " + kind.note }
+    }
+
+    static let entries: [Entry] = [
+        .init(id: "app-nbt", unit: .nbt, name: "CarPlay + Android Auto", credit: "valinet, JayJay3071, nanaisu (nbt-aacp)", kind: .installer),
+        .init(id: "app-nbt-wireless", unit: .nbt, name: "Wireless, no phone cable", credit: "valinet, JayJay3071, nanaisu (nbt-aacp)", kind: .installer),
+        .init(id: "app-nbt-mynbt", unit: .nbt, name: "myNBT Apps (pick yours)", credit: "Kammelleon (myNBT-iD4-Apps)", kind: .externalTool),
+        .init(id: "app-nbt-off", unit: .nbt, name: "NBT restarts again and again", credit: "esysmax", kind: .repair),
+        .init(id: "app-nbt-knob", unit: .nbt, name: "iDrive controller fix", credit: "esysmax", kind: .repair),
+        .init(id: "app-nbt-online", unit: .nbt, name: "BMW online services", credit: "esysmax", kind: .repair),
+        .init(id: "app-evo-ssh", unit: .evo, name: "Turn SSH on (once per car)", credit: "Xayanix (nbt-evo-ssh-unlocker)", kind: .externalTool),
+        .init(id: "app-evo-bavssh", unit: .evo, name: "Turn SSH on (until restart)", credit: "ssh.bavarian-aa.uk (Bavarian SSH Client, free)", kind: .externalTool),
+        .init(id: "app-evo-cpa", unit: .evo, name: "CarPlay Advanced Settings", credit: "st1ng (nbtevo-carplay-advanced)", kind: .installer),
+        .init(id: "app-evo-aa", unit: .evo, name: "Android Auto", credit: "nanaisu (NBT-AAD)", kind: .installer),
+        .init(id: "app-evo-id4", unit: .evo, name: "NBT Evo ID4 (iDrive 4 only)", credit: "Kordoff @ Cars Done (NBT-EVO-ID4-AACP)", kind: .installer),
+        .init(id: "app-evo-hud", unit: .evo, name: "HUD Plus", credit: "LeongKY (HUD Plus)", kind: .installer),
+        .init(id: "app-evo-id6", unit: .evo, name: "ID6 Apps (pick yours)", credit: "CalgonDD (Custom-ID6-Apps)", kind: .externalTool),
+        .init(id: "app-en-aa", unit: .entryNav2, name: "Android Auto", credit: "Jiraiya43 (EntryNav2-Android-Auto)", kind: .installer),
+        .init(id: "app-en-cp", unit: .entryNav2, name: "Apple CarPlay", credit: "Oğuz Karcan (EntryNav2-CarPlay)", kind: .installer),
+        .init(id: "app-en-boost", unit: .entryNav2, name: "BoostDeck", credit: "CallMeLewis (EntryNav-Apps)", kind: .installer),
+        .init(id: "app-en-shift", unit: .entryNav2, name: "ShiftDeck", credit: "CallMeLewis (EntryNav-Apps)", kind: .installer),
+        .init(id: "app-en-codes", unit: .entryNav2, name: "Engine Fault Codes", credit: "CallMeLewis (EntryNav-Apps)", kind: .installer),
+        .init(id: "app-mgu-ssh", unit: .mgu, name: "1. Turn SSH on (once per car)", credit: "cauliflowermossgrape (idrive7-8-ssh-root, MGU-SSH)", kind: .externalTool),
+        .init(id: "app-mgu-store", unit: .mgu, name: "2. mgu Store (every app below)", credit: "Robert Nisipeanu and IterioDev (mgu-store)", kind: .externalTool),
+        .init(id: "app-mgu-redline", unit: .mgu, name: "Redline, G-Force, timers, dyno", credit: "cauliflowermossgrape (idrive7-apps)", kind: .inCarStore),
+        .init(id: "app-mgu-vitals", unit: .mgu, name: "M Vitals, Live Data, Service", credit: "cauliflowermossgrape (idrive7-apps)", kind: .inCarStore),
+        .init(id: "app-mgu-edrive", unit: .mgu, name: "eDrive", credit: "cauliflowermossgrape (idrive7-apps)", kind: .inCarStore),
+        .init(id: "app-mgu-scan", unit: .mgu, name: "Fault Scanner, Engine Config, Ambient", credit: "cauliflowermossgrape (idrive7-apps)", kind: .inCarStore),
+        .init(id: "app-mgu-doom", unit: .mgu, name: "Doom", credit: "cauliflowermossgrape (idrive7-apps)", kind: .inCarStore),
+        .init(id: "app-mgu-maps", unit: .mgu, name: "Maps on cluster", credit: "Robert Nisipeanu (idrive-apps)", kind: .inCarStore),
+        .init(id: "app-mgu-more", unit: .mgu, name: "car-apps, System Monitor", credit: "IterioDev (car-apps), hexlay (idrive7-system-monitor)", kind: .inCarStore),
+        .init(id: "cic-aa", unit: .cic, name: "Android Auto (AAPlugin)", credit: "josemalm32 (bmw-cic-androidauto)", kind: .installer),
+        .init(id: "cic-cp", unit: .cic, name: "Apple CarPlay (CPPlugin)", credit: "bmw-cic-mmi contributors", kind: .installer),
+    ]
+
+    static func entries(for unit: Unit) -> [Entry] { entries.filter { $0.unit == unit } }
+}
+
+enum About {
+    static let maker = "esysmax"
+    static let makerURL = URL(string: "https://esysmax.com")!
+    static let licence = "GPL-3.0-only, no warranty. Free for everyone, no licence or account needed."
+    static let packages = "The packages listed in the catalog are not part of this app and carry their own licences, including the PolyForm Noncommercial License 1.0.0 for several."
+    static let requiredNotices = [
+        "Required Notice: Copyright (c) 2026 the NBT Android Auto contributors",
+        "Required Notice: Copyright (c) 2026 Valentin Radu <valentin.radu@valinet.ro>",
+        "Required Notice: Copyright (c) 2026 JayJay3071 and the NBT Android Auto contributors",
+        "Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)",
+    ]
+
+    /// Unique credits per family, in catalog order.
+    static func credits(for unit: Catalog.Unit) -> [String] {
+        var seen = Set<String>()
+        return Catalog.entries(for: unit).map(\.credit).filter { $0 != "esysmax" && seen.insert($0).inserted }
+    }
+
+    static func version(_ bundle: Bundle = .main) -> String {
+        let short = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
+        let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown"
+        return "\(short) (build \(build))"
+    }
+}

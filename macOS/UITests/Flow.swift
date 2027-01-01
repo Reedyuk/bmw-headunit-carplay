@@ -22,6 +22,17 @@ final class Flow: XCTestCase {
 }
 
 extension Flow {
+    @MainActor func testUnitsAndAbout() {
+        let app = XCUIApplication()
+        app.launch()
+        app.tabs["Units"].firstMatch.click()
+        XCTAssertTrue(app.staticTexts["Doom"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Not available on Mac · Installs on Windows only. No Mac installer."].firstMatch.exists)
+        app.tabs["About"].firstMatch.click()
+        XCTAssertTrue(app.staticTexts["Mac version"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["0.1.0 (build 1)"].exists)
+    }
+
     @MainActor func testOpenActualDiskReport() throws {
         continueAfterFailure = false
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".txt")

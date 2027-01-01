@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
     private var window: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: Manual()))
+        let window = NSWindow(contentViewController: NSHostingController(rootView: Root()))
         window.title = "BMW Headunit Studio"
         window.setContentSize(NSSize(width: 920, height: 780))
         window.center()
@@ -20,6 +20,16 @@ import UniformTypeIdentifiers
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
+struct Root: View {
+    var body: some View {
+        TabView {
+            Manual().tabItem { Text("Diagnostics") }
+            CatalogView().tabItem { Text("Units") }
+            AboutView().tabItem { Text("About") }
+        }.frame(minWidth: 800, minHeight: 700)
+    }
 }
 
 enum Engine {
