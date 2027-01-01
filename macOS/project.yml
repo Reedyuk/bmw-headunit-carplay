@@ -1,0 +1,47 @@
+name: BMW Headunit Studio
+targets:
+  BMW Headunit Studio:
+    type: application
+    platform: macOS
+    deploymentTarget: "15.0"
+    sources: [Studio]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.reedyuk.headunitstudio
+      GENERATE_INFOPLIST_FILE: YES
+      ARCHS: arm64
+      MARKETING_VERSION: "0.1.0"
+      CURRENT_PROJECT_VERSION: "1"
+      SWIFT_VERSION: "5.0"
+      ENABLE_APP_SANDBOX: YES
+      ENABLE_USER_SELECTED_FILES: readwrite
+      ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
+      INFOPLIST_KEY_NSLocalNetworkUsageDescription: Connect to the wired head unit address you enter to check TCP connectivity.
+    postBuildScripts:
+      - name: Compile and sign read-only Rust engine
+        basedOnDependencyAnalysis: false
+        script: |
+          set -eu
+          export PATH="/opt/homebrew/bin:$HOME/.cargo/bin:$PATH"
+          helper="$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/studio-check"
+          cargo build --locked --release --manifest-path "$SRCROOT/engine/Cargo.toml" --target-dir "$DERIVED_FILE_DIR/engine"
+          install -m 755 "$DERIVED_FILE_DIR/engine/release/studio-check" "$helper"
+          codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" "$helper"
+  StudioUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    deploymentTarget: "15.0"
+    sources: [UITests]
+    dependencies:
+      - target: BMW Headunit Studio
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: com.reedyuk.studio.tests
+      TEST_TARGET_NAME: BMW Headunit Studio
+      SWIFT_VERSION: "5.0"
+schemes:
+  Studio:
+    build:
+      targets:
+        BMW Headunit Studio: all
+    test:
+      targets: [StudioUITests]

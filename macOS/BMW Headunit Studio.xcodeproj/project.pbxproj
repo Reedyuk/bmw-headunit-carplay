@@ -1,0 +1,505 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		2E93E83D29E789586C743C4B /* RealUnit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4322C4BF86E9D3F7A50D2640 /* RealUnit.swift */; };
+		3843E95D2B5B211E6B7DE380 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEA4801430A07876D8FD74C2 /* Catalog.swift */; };
+		3CE0E5253A6112304FF49350 /* Demo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7EDCE963D44C6843818881C /* Demo.swift */; };
+		48C6EC16D8A6B564B3C3683F /* Manual.swift in Sources */ = {isa = PBXBuildFile; fileRef = BABC6EC608C9C0AFD60142FC /* Manual.swift */; };
+		5F8A52503934404D503E6E63 /* Report.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFD9E682BDD21D16C61B2F0B /* Report.swift */; };
+		606D463F0CAE3121EBD2D5E5 /* Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30EB3125342D05185BC3C8A0 /* Studio.swift */; };
+		73B0BAF43154417AE6368CDE /* Flow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B4A85F5FC08582B0C03A766 /* Flow.swift */; };
+		7F4C49B77B983417A358EE38 /* RadxaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2D5CD6D174CF646D7984D80 /* RadxaView.swift */; };
+		80BC714C13EEF40E2E02BF67 /* History.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C8AA7C508A58BAA9DC4273D /* History.swift */; };
+		8682E48478BC3438E47FD7ED /* Units.swift in Sources */ = {isa = PBXBuildFile; fileRef = 163D4BC42CD7E74DAE96CCC1 /* Units.swift */; };
+		87F125191405E62F929E9396 /* Link.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5680D2DF7721C8C8032DB72 /* Link.swift */; };
+		A774FB42F86C27AB35EFC6DF /* Radxa.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26EF08F00E09498D030E2D5C /* Radxa.swift */; };
+		BD5F3F0831EFF099BF17A154 /* Transport.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB9A7EAB9ABEE70074285684 /* Transport.swift */; };
+		BDDB0C3E39918DFE128035F1 /* CatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16213AEC3A294CF44D2FB8FD /* CatalogView.swift */; };
+		DBA6A4DD4BCE81F588EEF387 /* Device.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53072CB16F5AAFA4BF3AB3A1 /* Device.swift */; };
+		DF8752A020342A5254BCB2E4 /* DisksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F839E3D560FBB91D59F207B /* DisksView.swift */; };
+		E86E7544BB3B1E510E8B2F58 /* Suggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 034900F78658E933C70D778C /* Suggestions.swift */; };
+		E91D861147A86CCFE0108350 /* DiskWrite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 984BB6141B0A874F78754419 /* DiskWrite.swift */; };
+		EB809F532D7B9EDC9CD7C008 /* Offline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CF7720D0164132B7AD5CC10 /* Offline.swift */; };
+		F383D8609494A3C65A2174FE /* Outcomes.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6874F46BEDF208D5F7F91E /* Outcomes.swift */; };
+		F85A57EE66467A282A846A26 /* Media.swift in Sources */ = {isa = PBXBuildFile; fileRef = 694058F85B9EC034C92BFF6C /* Media.swift */; };
+		FB477647506B175005B136AF /* DeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C7E0B7EE339CFBDB5C4CD8E /* DeviceView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7E0BA724D6F81300C74425DD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2AB5F415A7DA7D0EF745C81B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2CEC96C750C6202041B9F17E;
+			remoteInfo = "BMW Headunit Studio";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		034900F78658E933C70D778C /* Suggestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Suggestions.swift; sourceTree = "<group>"; };
+		0F839E3D560FBB91D59F207B /* DisksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisksView.swift; sourceTree = "<group>"; };
+		161B2A2BBCEA6A6DDDAAA844 /* StudioUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StudioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		16213AEC3A294CF44D2FB8FD /* CatalogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogView.swift; sourceTree = "<group>"; };
+		163D4BC42CD7E74DAE96CCC1 /* Units.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Units.swift; sourceTree = "<group>"; };
+		26EF08F00E09498D030E2D5C /* Radxa.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Radxa.swift; sourceTree = "<group>"; };
+		2C8AA7C508A58BAA9DC4273D /* History.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
+		30EB3125342D05185BC3C8A0 /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Studio.swift; sourceTree = "<group>"; };
+		3B4A85F5FC08582B0C03A766 /* Flow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flow.swift; sourceTree = "<group>"; };
+		3CF7720D0164132B7AD5CC10 /* Offline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Offline.swift; sourceTree = "<group>"; };
+		4322C4BF86E9D3F7A50D2640 /* RealUnit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealUnit.swift; sourceTree = "<group>"; };
+		53072CB16F5AAFA4BF3AB3A1 /* Device.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Device.swift; sourceTree = "<group>"; };
+		694058F85B9EC034C92BFF6C /* Media.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Media.swift; sourceTree = "<group>"; };
+		984BB6141B0A874F78754419 /* DiskWrite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskWrite.swift; sourceTree = "<group>"; };
+		9C7E0B7EE339CFBDB5C4CD8E /* DeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceView.swift; sourceTree = "<group>"; };
+		A7EDCE963D44C6843818881C /* Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Demo.swift; sourceTree = "<group>"; };
+		BABC6EC608C9C0AFD60142FC /* Manual.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Manual.swift; sourceTree = "<group>"; };
+		CA6874F46BEDF208D5F7F91E /* Outcomes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Outcomes.swift; sourceTree = "<group>"; };
+		CA94FB0F888AEB9A1FF74FF4 /* BMW Headunit Studio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BMW Headunit Studio.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		CB9A7EAB9ABEE70074285684 /* Transport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transport.swift; sourceTree = "<group>"; };
+		DEA4801430A07876D8FD74C2 /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
+		DFD9E682BDD21D16C61B2F0B /* Report.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Report.swift; sourceTree = "<group>"; };
+		F2D5CD6D174CF646D7984D80 /* RadxaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadxaView.swift; sourceTree = "<group>"; };
+		F5680D2DF7721C8C8032DB72 /* Link.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Link.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0FAA4149D3D6DE008F44A59B /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				3B4A85F5FC08582B0C03A766 /* Flow.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		83C9036B7354816CCD3747A0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CA94FB0F888AEB9A1FF74FF4 /* BMW Headunit Studio.app */,
+				161B2A2BBCEA6A6DDDAAA844 /* StudioUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B9F8147CA888BB7B404B0758 /* Studio */ = {
+			isa = PBXGroup;
+			children = (
+				DEA4801430A07876D8FD74C2 /* Catalog.swift */,
+				16213AEC3A294CF44D2FB8FD /* CatalogView.swift */,
+				A7EDCE963D44C6843818881C /* Demo.swift */,
+				53072CB16F5AAFA4BF3AB3A1 /* Device.swift */,
+				9C7E0B7EE339CFBDB5C4CD8E /* DeviceView.swift */,
+				0F839E3D560FBB91D59F207B /* DisksView.swift */,
+				984BB6141B0A874F78754419 /* DiskWrite.swift */,
+				2C8AA7C508A58BAA9DC4273D /* History.swift */,
+				F5680D2DF7721C8C8032DB72 /* Link.swift */,
+				BABC6EC608C9C0AFD60142FC /* Manual.swift */,
+				694058F85B9EC034C92BFF6C /* Media.swift */,
+				3CF7720D0164132B7AD5CC10 /* Offline.swift */,
+				CA6874F46BEDF208D5F7F91E /* Outcomes.swift */,
+				26EF08F00E09498D030E2D5C /* Radxa.swift */,
+				F2D5CD6D174CF646D7984D80 /* RadxaView.swift */,
+				4322C4BF86E9D3F7A50D2640 /* RealUnit.swift */,
+				DFD9E682BDD21D16C61B2F0B /* Report.swift */,
+				30EB3125342D05185BC3C8A0 /* Studio.swift */,
+				034900F78658E933C70D778C /* Suggestions.swift */,
+				CB9A7EAB9ABEE70074285684 /* Transport.swift */,
+				163D4BC42CD7E74DAE96CCC1 /* Units.swift */,
+			);
+			path = Studio;
+			sourceTree = "<group>";
+		};
+		F8236D04E919C9605BA03415 = {
+			isa = PBXGroup;
+			children = (
+				B9F8147CA888BB7B404B0758 /* Studio */,
+				0FAA4149D3D6DE008F44A59B /* UITests */,
+				83C9036B7354816CCD3747A0 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2CEC96C750C6202041B9F17E /* BMW Headunit Studio */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0EE01CE1F8D8FEAF4BD25B2D /* Build configuration list for PBXNativeTarget "BMW Headunit Studio" */;
+			buildPhases = (
+				9C018D0AE129719878283C18 /* Sources */,
+				B07CF3A0E940F6161ED8A653 /* Compile and sign read-only Rust engine */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "BMW Headunit Studio";
+			packageProductDependencies = (
+			);
+			productName = "BMW Headunit Studio";
+			productReference = CA94FB0F888AEB9A1FF74FF4 /* BMW Headunit Studio.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A53827BE6BB707F9E660636A /* StudioUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 33D2E6AA417DA8FC2E982CEB /* Build configuration list for PBXNativeTarget "StudioUITests" */;
+			buildPhases = (
+				210E8DA5CE95CD3E82DE8355 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				573662E2EBCF4C463724EEED /* PBXTargetDependency */,
+			);
+			name = StudioUITests;
+			packageProductDependencies = (
+			);
+			productName = StudioUITests;
+			productReference = 161B2A2BBCEA6A6DDDAAA844 /* StudioUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2AB5F415A7DA7D0EF745C81B /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					A53827BE6BB707F9E660636A = {
+						TestTargetID = 2CEC96C750C6202041B9F17E;
+					};
+				};
+			};
+			buildConfigurationList = 9FEFB63E747AECA91662F742 /* Build configuration list for PBXProject "BMW Headunit Studio" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = F8236D04E919C9605BA03415;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 83C9036B7354816CCD3747A0 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2CEC96C750C6202041B9F17E /* BMW Headunit Studio */,
+				A53827BE6BB707F9E660636A /* StudioUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		B07CF3A0E940F6161ED8A653 /* Compile and sign read-only Rust engine */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Compile and sign read-only Rust engine";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nexport PATH=\"/opt/homebrew/bin:$HOME/.cargo/bin:$PATH\"\nhelper=\"$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/studio-check\"\ncargo build --locked --release --manifest-path \"$SRCROOT/engine/Cargo.toml\" --target-dir \"$DERIVED_FILE_DIR/engine\"\ninstall -m 755 \"$DERIVED_FILE_DIR/engine/release/studio-check\" \"$helper\"\ncodesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" \"$helper\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		210E8DA5CE95CD3E82DE8355 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				73B0BAF43154417AE6368CDE /* Flow.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9C018D0AE129719878283C18 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3843E95D2B5B211E6B7DE380 /* Catalog.swift in Sources */,
+				BDDB0C3E39918DFE128035F1 /* CatalogView.swift in Sources */,
+				3CE0E5253A6112304FF49350 /* Demo.swift in Sources */,
+				DBA6A4DD4BCE81F588EEF387 /* Device.swift in Sources */,
+				FB477647506B175005B136AF /* DeviceView.swift in Sources */,
+				E91D861147A86CCFE0108350 /* DiskWrite.swift in Sources */,
+				DF8752A020342A5254BCB2E4 /* DisksView.swift in Sources */,
+				80BC714C13EEF40E2E02BF67 /* History.swift in Sources */,
+				87F125191405E62F929E9396 /* Link.swift in Sources */,
+				48C6EC16D8A6B564B3C3683F /* Manual.swift in Sources */,
+				F85A57EE66467A282A846A26 /* Media.swift in Sources */,
+				EB809F532D7B9EDC9CD7C008 /* Offline.swift in Sources */,
+				F383D8609494A3C65A2174FE /* Outcomes.swift in Sources */,
+				A774FB42F86C27AB35EFC6DF /* Radxa.swift in Sources */,
+				7F4C49B77B983417A358EE38 /* RadxaView.swift in Sources */,
+				2E93E83D29E789586C743C4B /* RealUnit.swift in Sources */,
+				5F8A52503934404D503E6E63 /* Report.swift in Sources */,
+				606D463F0CAE3121EBD2D5E5 /* Studio.swift in Sources */,
+				E86E7544BB3B1E510E8B2F58 /* Suggestions.swift in Sources */,
+				BD5F3F0831EFF099BF17A154 /* Transport.swift in Sources */,
+				8682E48478BC3438E47FD7ED /* Units.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		573662E2EBCF4C463724EEED /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2CEC96C750C6202041B9F17E /* BMW Headunit Studio */;
+			targetProxy = 7E0BA724D6F81300C74425DD /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1FA89ECF20D4C24DF0D427F4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		21A5B2A07C6A22251362E678 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to the wired head unit address you enter to check TCP connectivity.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.reedyuk.headunitstudio;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		6E9E8C37C8BDE6A29FB28386 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.reedyuk.studio.tests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = "BMW Headunit Studio";
+			};
+			name = Debug;
+		};
+		7D066F8CCC8C24ECC74104F7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.reedyuk.studio.tests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = "BMW Headunit Studio";
+			};
+			name = Release;
+		};
+		9391DFC3E0263467E4BFE79F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to the wired head unit address you enter to check TCP connectivity.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.reedyuk.headunitstudio;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		96484CFB1CC6705D9709AE17 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0EE01CE1F8D8FEAF4BD25B2D /* Build configuration list for PBXNativeTarget "BMW Headunit Studio" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				21A5B2A07C6A22251362E678 /* Debug */,
+				9391DFC3E0263467E4BFE79F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		33D2E6AA417DA8FC2E982CEB /* Build configuration list for PBXNativeTarget "StudioUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6E9E8C37C8BDE6A29FB28386 /* Debug */,
+				7D066F8CCC8C24ECC74104F7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9FEFB63E747AECA91662F742 /* Build configuration list for PBXProject "BMW Headunit Studio" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1FA89ECF20D4C24DF0D427F4 /* Debug */,
+				96484CFB1CC6705D9709AE17 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 2AB5F415A7DA7D0EF745C81B /* Project object */;
+}

@@ -7,6 +7,7 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const GREEN: Color32 = Color32::from_rgb(70, 190, 110);
 const RED: Color32 = Color32::from_rgb(230, 80, 80);
@@ -537,7 +538,8 @@ impl App {
             (None, c) => c,
         };
         self.s.lock().unwrap().job_car = car.clone();
-        let mut cmd = Command::new(std::env::current_exe().unwrap_or_else(|_| self.exe_dir.join("NBT-CarPlay.exe")));
+        let fallback_name = if cfg!(windows) { "NBT-CarPlay.exe" } else { "nbt-carplay" };
+        let mut cmd = Command::new(std::env::current_exe().unwrap_or_else(|_| self.exe_dir.join(fallback_name)));
         cmd.arg(action).arg("--yes");
         let app_job = matches!(action, "install" | "uninstall");
         if en_carplay && app_job {
@@ -1156,9 +1158,17 @@ impl App {
             Some(n) if n == total => {
                 ui.label(RichText::new("Ready for the car without internet. Only HUD Plus, the Open buttons and the CIC stick download the first time: click those at home.").small().color(GREEN));
             }
-            // run from inside the zip: Windows unpacks only the exe to a temp folder, the packages are not next to it
-            _ if self.exe_dir.to_string_lossy().to_lowercase().contains("\\appdata\\local\\temp\\") => {
-                ui.label(RichText::new("This app runs from inside the zip. Close it, right-click the zip > Extract All, then run NBT-CarPlay.exe from the unzipped folder.").small().color(ORANGE));
+            // run from inside a temp folder: the OS unpacked only the binary, the packages are not next to it
+            _ if {
+                let d = self.exe_dir.to_string_lossy().to_lowercase();
+                if cfg!(windows) { d.contains("\\appdata\\local\\temp\\") } else { d.contains("/tmp/") || d.contains("/private/tmp/") }
+            } => {
+                let msg = if cfg!(windows) {
+                    "This app runs from inside the zip. Close it, right-click the zip > Extract All, then run NBT-CarPlay.exe from the unzipped folder."
+                } else {
+                    "This app runs from a temporary location. Move it to your Applications folder (or any permanent folder) and run it from there."
+                };
+                ui.label(RichText::new(msg).small().color(ORANGE));
             }
             Some(n) => {
                 ui.label(RichText::new(format!("{n} of {total} app packages on this laptop. Open this app once with internet (Wi-Fi) before you go to the car: it gets the rest by itself.")).small().color(ORANGE));
@@ -1788,6 +1798,23 @@ fn first_instance() -> bool {
         let h = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
         return !(h.is_null() || GetLastError() == 183); // ERROR_ALREADY_EXISTS; the handle lives until exit
     }
+    #[cfg(not(windows))]
+    {
+        use std::os::unix::io::AsRawFd;
+        let path = std::env::temp_dir().join("nbt-carplay.lock");
+        let f = match std::fs::File::create(&path) {
+            Ok(f) => f,
+            Err(_) => return true,
+        };
+        extern "C" { fn flock(fd: std::os::raw::c_int, operation: std::os::raw::c_int) -> std::os::raw::c_int; }
+        const LOCK_EX: std::os::raw::c_int = 2;
+        const LOCK_NB: std::os::raw::c_int = 4;
+        let ok = unsafe { flock(f.as_raw_fd(), LOCK_EX | LOCK_NB) } == 0;
+        if ok {
+            std::mem::forget(f); // keep the fd open (and locked) until process exit
+        }
+        return ok;
+    }
     #[allow(unreachable_code)]
     true
 }
@@ -1885,8 +1912,9 @@ fn save_bmp(path: &std::path::Path, img: &egui::ColorImage) -> std::io::Result<(
     std::fs::write(path, b)
 }
 
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Unit { Nbt, Evo, EntryNav2, Mgu }
+#[path = "unit_kind.rs"]
+mod detection;
+use self::detection::{unit_kind, Unit};
 
 /// what an app's row offers
 #[derive(Clone, Copy, PartialEq)]
@@ -2180,21 +2208,6 @@ fn default_for(g: Unit, now: &str) -> Option<&'static str> {
     [crate::DEFAULT_PASSWORD, crate::ENTRYNAV2_PASSWORD].contains(&now).then_some(d)
 }
 
-/// which head unit the last job saw, from its own lines (None before the first job)
-fn unit_kind(log: &str) -> Option<Unit> {
-    if log.contains("NBT EVO head unit") {
-        Some(Unit::Evo)
-    } else if log.contains("EntryNav2 head unit") {
-        Some(Unit::EntryNav2)
-    } else if log.contains("parts of an NBT EVO") {
-        None // an NBT EVO the NBT check refused: not an NBT, whatever it printed before
-    } else if log.contains("System: QNX") {
-        Some(Unit::Nbt)
-    } else {
-        None
-    }
-}
-
 #[cfg(test)]
 mod tests {
     /// a password box in a window of its own, driven by clicks as a person does
@@ -2292,16 +2305,6 @@ mod tests {
         assert_eq!(default_for(Unit::Mgu, EN2), None);
         assert_eq!(default_for(Unit::EntryNav2, "my own"), None); // typed or saved: never replaced
         assert_eq!(default_for(Unit::EntryNav2, ""), None); // left empty on purpose (FeatureInstaller)
-    }
-
-    #[test]
-    fn unit_kind_from_the_log() {
-        use super::{unit_kind, Unit};
-        assert_eq!(unit_kind(""), None);
-        assert_eq!(unit_kind("System: QNX 6.5.0\n  ok      HMI data directory"), Some(Unit::Nbt));
-        assert_eq!(unit_kind("System: QNX 6.5.0\nERROR: This head unit has parts of an NBT EVO"), None);
-        assert_eq!(unit_kind("NBT EVO head unit: Android Auto 1.9.134"), Some(Unit::Evo));
-        assert_eq!(unit_kind("EntryNav2 head unit: Android Auto 1.0.0"), Some(Unit::EntryNav2));
     }
 
     #[test]

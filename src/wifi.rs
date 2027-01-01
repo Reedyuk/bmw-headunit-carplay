@@ -25,7 +25,7 @@ pub(crate) fn this_laptop() -> Result<(String, String), String> {
     } else {
         read()?
     };
-    crate::radxa::wifi_ok(&ssid, &pass)?;
+    crate::radxa_card::wifi_ok(&ssid, &pass)?;
     Ok((ssid, pass))
 }
 
@@ -40,7 +40,7 @@ pub(crate) fn saved() -> Vec<(String, String)> {
         let found: Vec<String> = vec![];
         found.iter().filter_map(|x| Some((name(x)?, password(x)?))).collect()
     };
-    all.retain(|(s, p)| crate::radxa::wifi_ok(s, p).is_ok());
+    all.retain(|(s, p)| crate::radxa_card::wifi_ok(s, p).is_ok());
     all.sort_by_key(|(s, _)| s.to_lowercase());
     all.dedup_by(|a, b| a.0 == b.0);
     all

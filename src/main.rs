@@ -10,24 +10,34 @@
 //! reboot. CLI: NBT-CarPlay [install|check|logs|reboot|uninstall|stick-normal|off-stick|ssh-stick|ssh-open|cic-stick|cic-update|cic-remove|cic-result|id6-installer|mynbt-apps|mgu-first-install|mgu-uninstall|mgu-status|mgu-ssh|evo-ssh|bav-ssh|online-fix|online-undo|knob-fix|knob-unfix|wireless-remove|radxa-sd|radxa-setup|radxa-check] [--host IP] [--port 22] [--user root] [--password PW]
 //!      [--slot a|b] [--force] [--payload DIR] [--gateway IP] [--carplay (EntryNav2: Apple CarPlay, not Android Auto)]
 #![windows_subsystem = "windows"]
+mod card_image;
 mod cic;
 mod encarplay;
 mod evoaa;
 mod evoid4;
 mod entrynav2;
 mod extras;
+mod diagnostics;
+pub(crate) use diagnostics::{parse_df_avail, parse_df_free};
+use diagnostics::{android_hint, iphone_hint, knob_hint, knob_state};
 mod gui;
 mod nbtevo;
+mod unit_probe;
+mod evo_ops;
+mod ssh_profiles;
+use ssh_profiles::{ssh_config, Client, SSH_PROFILES};
 mod privacy;
 mod radxa;
+mod radxa_card;
+mod radxa_diag;
+mod radxa_setup;
 mod sdcard;
 mod sshopen;
 mod wifi;
 mod wireless;
 
 use sha2::{Digest, Sha256};
-use russh::{cipher, client, kex, mac, ChannelMsg, Preferred};
-use std::borrow::Cow;
+use russh::client;
 use std::sync::{Arc, Mutex};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{Read, Write};
@@ -61,18 +71,16 @@ const TRIES: u32 = 3;
 pub(crate) type R<T> = Result<T, String>;
 
 /// errors of the link itself (cable, ignition, a restart of the unit): worth reconnecting and resuming
-pub(crate) const LINK: &str = "Link lost";
+pub(crate) use ssh_profiles::LINK;
 /// the start of the error when the head unit's SSH key is not the one given
-pub(crate) const KEY_MISMATCH: &str = "Not the head unit expected: its SSH key differs:";
+pub(crate) use ssh_profiles::KEY_MISMATCH;
 /// the head unit's SSH key fingerprint this run saw (printed once)
 static SEEN_KEY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 // ---------------------------------------------------------------------------------------------------------------
 // safety: every path that goes into a command is checked here, so no command can touch anything outside our folders
 
-pub(crate) fn safe_name(n: &str) -> bool {
-    !n.is_empty() && n != "." && n != ".." && n.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
-}
+pub(crate) use unit_probe::safe_name;
 
 fn safe_path(p: &str) -> bool {
     let inside = [RT_DIR, PLUGIN_DIR, UPDATE_DIR, SLOT_LINK].iter().any(|d| p == *d || p.starts_with(&format!("{d}/")));
@@ -201,77 +209,7 @@ fn load_payload(dir: &PathBuf) -> R<(String, Vec<(String, String, Vec<u8>)>)> {
 // ---------------------------------------------------------------------------------------------------------------
 // SSH (exec channels only: the NBT's sshd has no reliable SFTP)
 
-struct Client {
-    expected: String,                         // the SHA256 fingerprint given (--host-key / NBT_HOST_KEY / the window), or empty
-    rejection: Arc<std::sync::OnceLock<String>>,
-    seen: Arc<std::sync::OnceLock<String>>,   // the fingerprint the head unit showed
-}
-
-impl client::Handler for Client {
-    type Error = russh::Error;
-    async fn check_server_key(&mut self, key: &russh::keys::PublicKeyOrCertificate) -> Result<bool, Self::Error> {
-        let observed = key.public_key().fingerprint(russh::keys::HashAlg::Sha256).to_string();
-        let _ = self.seen.set(observed.clone());
-        // a fingerprint given is checked before any password is sent; none given: taken, and shown so it can be pinned next time
-        if self.expected.is_empty() || observed == self.expected {
-            return Ok(true);
-        }
-        let _ = self.rejection.set(format!("{KEY_MISMATCH} it shows {observed}, the one given is {}. Login stopped before the password was sent.", self.expected));
-        Ok(false)
-    }
-}
-
-/// SSH settings, tried in turn until the head unit accepts one (other units may differ):
-///   0  modern + old fixed groups, no group exchange (car 2026-12-15, port 31: the NBT answered group exchange with a
-///      1024-bit group, which russh refuses: "Key exchange init failed")
-///   1  only what old OpenSSH / dropbear speak (SHA-1 groups, ssh-rsa / ssh-dss, CBC / 3DES, hmac-sha1)
-///   2  russh's defaults (group exchange included) for a unit that offers nothing else
-const SSH_PROFILES: usize = 3;
 static SSH_OK: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-fn ssh_config(profile: usize) -> client::Config {
-    let d = Preferred::default();
-    fn plus<T: Clone + PartialEq>(base: &[T], old: &[T]) -> Vec<T> {
-        let mut v = base.to_vec();
-        v.extend(old.iter().filter(|o| !base.contains(o)).cloned());
-        v
-    }
-    let old_kex = [kex::DH_G14_SHA1, kex::DH_G1_SHA1];
-    let old_key = [russh::keys::Algorithm::Rsa { hash: None }, russh::keys::Algorithm::Dsa];
-    let old_cipher = [cipher::AES_128_CTR, cipher::AES_192_CTR, cipher::AES_256_CTR, cipher::AES_128_CBC, cipher::AES_192_CBC, cipher::AES_256_CBC, cipher::TRIPLE_DES_CBC];
-    let old_mac = [mac::HMAC_SHA1, mac::HMAC_SHA256, mac::HMAC_SHA512];
-    let preferred = match profile {
-        0 => {
-            let modern: Vec<_> = d.kex.iter().filter(|k| **k != kex::DH_GEX_SHA256 && **k != kex::DH_GEX_SHA1).cloned().collect();
-            Preferred {
-                kex: Cow::Owned(plus(&modern, &old_kex)),
-                key: Cow::Owned(plus(&d.key, &old_key)),
-                cipher: Cow::Owned(plus(&d.cipher, &old_cipher)),
-                mac: Cow::Owned(plus(&d.mac, &old_mac)),
-                ..d
-            }
-        }
-        1 => Preferred {
-            kex: Cow::Owned(old_kex.to_vec()),
-            key: Cow::Owned(old_key.to_vec()),
-            cipher: Cow::Owned(old_cipher.to_vec()),
-            mac: Cow::Owned(old_mac.to_vec()),
-            ..d
-        },
-        _ => Preferred {
-            kex: Cow::Owned(plus(&d.kex, &old_kex)),
-            key: Cow::Owned(plus(&d.key, &old_key)),
-            cipher: Cow::Owned(plus(&d.cipher, &old_cipher)),
-            mac: Cow::Owned(plus(&d.mac, &old_mac)),
-            ..d
-        },
-    };
-    client::Config {
-        inactivity_timeout: Some(Duration::from_secs(150)),
-        keepalive_interval: Some(Duration::from_secs(15)),
-        preferred,
-        ..Default::default()
-    }
-}
 
 /// Remote install: the customer's car-link window shows a 6-digit code; it is sent first on every connection, before SSH.
 fn link_code() -> Option<String> {
@@ -412,27 +350,7 @@ impl Nbt {
         };
         let h = rt.block_on(async {
             let mut h = h;
-            let mut ok = h.authenticate_password(user, password).await.map_err(|e| format!("{LINK} (login: {e})"))?.success();
-            if !ok {
-                // no root password at all (an NBT EVO after its SSH unlock): the "none" login
-                ok = h.authenticate_none(user).await.map(|r| r.success()).unwrap_or(false);
-            }
-            if !ok {
-                // some sshd builds take the password only as "keyboard-interactive": answer each prompt with it
-                use russh::client::KeyboardInteractiveAuthResponse as K;
-                if let Ok(mut r) = h.authenticate_keyboard_interactive_start(user, None::<String>).await {
-                    for _ in 0..4 {
-                        match r {
-                            K::Success => { ok = true; break; }
-                            K::InfoRequest { ref prompts, .. } => {
-                                let answers = vec![password.to_string(); prompts.len()];
-                                match h.authenticate_keyboard_interactive_respond(answers).await { Ok(n) => r = n, Err(_) => break }
-                            }
-                            K::Failure { .. } => break,
-                        }
-                    }
-                }
-            }
+            let ok = ssh_profiles::login(&mut h, user, password).await?;
             if !ok {
 return Err("Login failed: the head unit did not accept this root password. The app also tried the public NBT default (ts&SK412): this unit uses its own password - the one that came with its SSH unlock (NBT: HU Tool / FeatureInstaller; EntryNav2: the unlock service). Saved a wrong one? Delete password.txt next to the exe. No password? Do NBT Open SSH's steps 1-3 and leave the stick in: the app then uses the stick's SSH.".to_string());
             }
@@ -446,35 +364,7 @@ return Err("Login failed: the head unit did not accept this root password. The a
         self.run_t(cmd, stdin, check, 180)
     }
     pub(crate) fn run_t(&self, cmd: &str, stdin: &[u8], check: bool, secs: u64) -> R<(i32, Vec<u8>)> {
-        let (code, out, err) = self.rt.block_on(async {
-            tokio::time::timeout(Duration::from_secs(secs), async {
-                let link = |what: &str, e: russh::Error| format!("{LINK} ({what}: {e})");
-                let mut ch = self.h.channel_open_session().await.map_err(|e| link("open", e))?;
-                // an sshd started by an unlock tool may come with a bare PATH: the system's folders first
-                // the HU Tool stick's SSH on an F10 NBT has PATH=/usr/bin:/bin:/usr/sbin:/sbin and no `head`; the unit's
-                // own login adds /boot/bin and /opt/sys/bin (added last: the tools found first stay the same)
-                let cmd = format!("PATH=/bin:/usr/bin:/sbin:/usr/sbin:/proc/boot:$PATH:/boot/bin:/opt/sys/bin; export PATH; {cmd}");
-                ch.exec(true, cmd.as_str()).await.map_err(|e| link("exec", e))?;
-                if !stdin.is_empty() {
-                    ch.data(stdin).await.map_err(|e| link("send", e))?;
-                }
-                ch.eof().await.map_err(|e| link("eof", e))?;
-                let (mut out, mut err, mut code) = (Vec::new(), Vec::new(), None);
-                // done when the channel closes, not at the exit status: output can still follow it
-                while let Some(msg) = ch.wait().await {
-                    match msg {
-                        ChannelMsg::Data { ref data } => out.extend_from_slice(data),
-                        ChannelMsg::ExtendedData { ref data, .. } => err.extend_from_slice(data),
-                        ChannelMsg::ExitStatus { exit_status } => code = Some(exit_status),
-                        _ => {}
-                    }
-                }
-                let code = code.ok_or_else(|| format!("{LINK} (no exit status)"))?;
-                Ok::<_, String>((code as i32, out, err))
-            })
-            .await
-            .map_err(|_| format!("{LINK} (timeout: {cmd})"))?
-        })?;
+        let (code, out, err) = self.rt.block_on(ssh_profiles::exec(&self.h, cmd, stdin, secs))?;
         if check && code != 0 {
             let msg = String::from_utf8_lossy(if err.is_empty() { &out } else { &err }).into_owned();
             return Err(format!("Command failed ({code}): {cmd}\n{}", msg.trim()));
@@ -584,24 +474,6 @@ fn free_kb(nbt: &Nbt) -> Option<u64> {
     // a df without -k counts 512-byte blocks
     let out = nbt.read("df /var/opt/hmi/data/rw 2>/dev/null").ok()?;
     parse_df_avail(&out).map(|b| if out.lines().next().is_some_and(|h| h.contains("512")) { b / 2 } else { b }) // header only: 1512340 is no block size
-}
-
-pub(crate) fn parse_df_avail(out: &str) -> Option<u64> {
-    let f: Vec<&str> = out.lines().rev().find(|l| !l.trim().is_empty())?.split_whitespace().collect();
-    if f.len() < 4 || !f[f.len() - 2].ends_with('%') {
-        return None;
-    }
-    f[f.len() - 3].parse().ok()
-}
-
-/// Free KB for root on an EntryNav2's flash: ext4 keeps blocks for root that df's "available" leaves out, so a unit with
-/// 60 MB free says 0 (issues 35, 72, 80). We write as root: size minus used counts, as the package's own install.sh does.
-pub(crate) fn parse_df_free(out: &str) -> Option<u64> {
-    let avail = parse_df_avail(out)?;
-    let f: Vec<&str> = out.lines().rev().find(|l| !l.trim().is_empty())?.split_whitespace().collect();
-    let kb = |back: usize| f.len().checked_sub(back).and_then(|i| f[i].parse::<u64>().ok());
-    let root = kb(5).zip(kb(4)).map_or(0, |(size, used)| size.saturating_sub(used));
-    Some(avail.max(root))
 }
 
 /// a second check after the NBT EVO one, on the NBT way's own reads: QNX, and no part of an iDrive 5 / 6 unit
@@ -846,91 +718,11 @@ fn uninstall(nbt: &Nbt) -> R<Option<()>> {
     Ok(Some(()))
 }
 
-/// What is on the unit and what to do next. Reads only.
-/// What other owners' logs taught (public issue reports, 2026-12): the log pattern -> the fix to try
-fn iphone_hint(log: &str, ehci_errors: usize) -> Option<&'static str> {
-    let last = |s: &str| log.rfind(s);
-    if log.contains("does not start like a certificate") || log.contains("acp: certificate 0 bytes") {
-        return Some("the car's Apple chip read went wrong (known bug, fixed in a newer CarPlay build): click Install again with the newest version of this app, then Reboot head unit");
-    }
-    if ehci_errors >= 3 || log.contains("lockdown: no answer") {
-        return Some("USB errors on the cable: use a short, good data cable straight into the armrest USB port (no hub, no extension). Owners' 1 m cables kept dropping where a 20 cm one did not");
-    }
-    if let (Some(p), Some(u)) = (last("may draw 1000 mA"), last("the iPhone was unplugged")) {
-        if u > p && !log[p..u].contains("airplay") {
-            return Some("the iPhone drops right after the car offers 1 A: hold BACK, press OPTION, Settings > Connections > Wired > tick 'Limit supplied power for connected device', plug in again");
-        }
-    }
-    if log.contains("no CarPlay configuration") {
-        return Some("the iPhone did not offer CarPlay: iPhone unlocked, Screen Time allows CarPlay, restart the iPhone once");
-    }
-    if log.contains("Tap Trust on the iPhone") && !log.contains("authentication succeeded") {
-        return Some("tap Trust on the iPhone and enter its code (keep it unlocked while connecting)");
-    }
-    None
-}
-
-/// Android Auto's steps (capture-N.log `AA_STEP` lines), the service state (status.txt) and the USB errors -> the fix to try.
-/// YouTube comments 2026-12-19: a phone stuck at "version exchange" and a loop back to "phone connected".
-fn android_hint(steps: &str, state: &str, ehci_errors: usize) -> Option<&'static str> {
-    if state.contains("unsupported_device") {
-        return Some("the device on the NBT's USB port did not offer Android Auto: take out USB sticks; the phone must be unlocked when you plug it in and have Android Auto (built in, or from the Play Store)");
-    }
-    if steps.contains("Protocol refused") {
-        return Some("the phone's Android Auto refused the car: update Android Auto and Google Play services on the phone (Play Store), restart the phone, plug in again");
-    }
-    let last = steps.lines().rev().find_map(|l| l.split_once("AA_STEP ").map(|(_, s)| s.trim())).unwrap_or("");
-    if last == "ready" {
-        return None;
-    }
-    if ehci_errors >= 3 {
-        return Some("USB errors on the cable: use a short, good data cable straight into the armrest USB port (no hub, no extension)");
-    }
-    if last.ends_with("version exchange") {
-        return Some("the phone never answered Android Auto (stuck at 'version exchange'): unlock the phone and answer every Android Auto question on its screen; in the phone's Android Auto settings turn on 'Add new cars to Android Auto' and remove this car under 'Previously connected cars'; force-stop Android Auto (Settings > Apps > Android Auto) or restart the phone, plug in again; still stuck: another short data cable");
-    }
-    if last.ends_with("TLS handshake") {
-        return Some("the phone stopped at Android Auto's secure handshake: check the date and time in iDrive, update Android Auto and Google Play services on the phone, plug in again");
-    }
-    if state.contains("replug_required") {
-        return Some("the phone stopped answering three times in a row: unplug it, force-stop Android Auto on the phone or restart the phone, plug in again; still the same: another short data cable");
-    }
-    None
-}
-
 /// The iDrive controller fix (upstream issues #93, #203): older NBT software serves its control link (DSYSMOSTServer) as
 /// version 4.3, while the CarPlay package opens 4.4, so the controller and the audio source switch never attach. The
 /// package's nbt_knob takes NBT_MOST_MINOR from the environment; this one line in the slots' boot.sh sets it to 3.
 /// Added only when knob.log shows exactly that (4.4 opened, link detached); removed again by knob-unfix.
 const KNOB_FIX: &str = "export NBT_MOST_MINOR=3 # NBT CarPlay: iDrive controller fix for older NBT software";
-
-/// knob.log of this boot: what the controller part opened and whether its link is up (`None`: no log yet)
-fn knob_state(log: &str) -> Option<(String, String)> {
-    let opened = log.lines().filter(|l| l.contains("[MOST] opening")).last()?.trim().to_string();
-    let link = log.lines().filter_map(|l| l.split_once("link=").map(|(_, r)| r.split_whitespace().next().unwrap_or("").to_string())).last()
-        .unwrap_or_else(|| if log.contains("link not up") { "detached".into() } else { String::new() });
-    Some((opened, link))
-}
-
-/// Check's one fix line for a controller that does not reach CarPlay (None: works, or no log yet). A dead controller link
-/// also leaves the phone's sound without its source in MEDIA, so the line says that too.
-fn knob_hint(log: &str) -> Option<&'static str> {
-    if log.contains("DSI open FAILED") {
-        return Some("the iDrive controller part could not open the head unit's controller link (so no controller and no sound source in MEDIA): reboot the head unit once; still the same: click Remove, reboot, then Install again");
-    }
-    if log.contains("REGISTRATION REFUSED") {
-        return Some("another add-on already holds the iDrive controller (an older Android Auto / NbtAad install): uninstall it, then reboot the head unit");
-    }
-    let (opened, link) = knob_state(log)?;
-    if link == "up" || link.is_empty() {
-        return None;
-    }
-    Some(if opened.ends_with(" 4.4") {
-        "the iDrive controller does not reach CarPlay (older NBT software; this also hides CarPlay's sound in MEDIA): click Fix iDrive controller"
-    } else {
-        "the iDrive controller still does not reach CarPlay with the older-software setting: reboot the head unit once; still the same: click Remove, reboot, then Install again"
-    })
-}
 
 /// true = a start file changed (restart needed)
 fn knob_fix(nbt: &Nbt, undo: bool) -> R<bool> {
@@ -1490,16 +1282,30 @@ pub(crate) fn hello_code(host: &str, port: u16, code: Option<&str>) -> Option<[u
 
 /// A Windows program by its full path (never a same-named exe next to this one), with no console window:
 /// this exe is windows_subsystem, so every console child would flash its own window.
+/// On macOS: maps Windows program names to their macOS equivalents.
 pub(crate) fn system_cmd(rel: &str) -> std::process::Command {
-    let windir = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
-    #[allow(unused_mut)]
-    let mut c = std::process::Command::new(PathBuf::from(windir).join(rel));
     #[cfg(windows)]
     {
+        let windir = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
+        let mut c = std::process::Command::new(PathBuf::from(windir).join(rel));
         use std::os::windows::process::CommandExt;
         c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        return c;
     }
-    c
+    #[cfg(not(windows))]
+    {
+        // Windows callers pass paths like "System32\notepad.exe"; backslash is not a separator on Unix
+        let basename = rel.rsplit(|c| c == '/' || c == '\\').next().unwrap_or(rel);
+        let name = basename.strip_suffix(".exe").or(basename.strip_suffix(".EXE")).unwrap_or(basename).to_lowercase();
+        let program = match name.as_ref() {
+            "explorer" => "open",
+            "notepad" => "open",
+            "arp" => "arp",
+            "cmd" => "echo", // `cmd /c ver` has no macOS equivalent; connection_report handles this
+            _ => rel,
+        };
+        std::process::Command::new(program)
+    }
 }
 
 /// where a head unit may answer: the NBT's usual address, the EntryNav2's, then every link-local neighbour
@@ -1536,7 +1342,7 @@ fn port_state(host: &str, port: u16) -> &'static str {
 }
 
 /// an arp -a block header ("Interface: 169.254.3.4 --- 0x5"; the word changes with the language, " --- 0x" does
-/// not): the laptop's address of that block
+/// not): the laptop's address of that block (Windows format only)
 fn arp_header(l: &str) -> Option<Ipv4Addr> {
     l.contains(" --- 0x").then(|| l.split_whitespace().find_map(|w| w.parse().ok()))?
 }
@@ -1546,18 +1352,40 @@ fn car_block(ip: Ipv4Addr, car_ifs: &[Ipv4Addr]) -> bool {
     ip.octets()[..2] == [169, 254] || car_ifs.contains(&ip)
 }
 
+/// parse an IP from macOS arp -a format: "? (169.254.1.2) at a0:b1:c2:d3:e4:f5 on en0 ..."
+fn arp_macos_ip(l: &str) -> Option<Ipv4Addr> {
+    let start = l.find('(')? + 1;
+    let end = l[start..].find(')')? + start;
+    l[start..end].parse().ok()
+}
+
 /// the cable's blocks of arp -a: the laptop's ENET address and what answered on the cable (no other network)
 fn enet_arp(text: &str, car_ifs: &[Ipv4Addr]) -> String {
     let mut out = String::new();
-    let mut on = false;
-    for l in text.lines() {
-        let t = l.trim();
-        if t.contains(" --- 0x") {
-            on = arp_header(t).is_some_and(|ip| car_block(ip, car_ifs));
+    if cfg!(windows) {
+        let mut on = false;
+        for l in text.lines() {
+            let t = l.trim();
+            if t.contains(" --- 0x") {
+                on = arp_header(t).is_some_and(|ip| car_block(ip, car_ifs));
+            }
+            if on && !t.is_empty() {
+                out.push_str(t);
+                out.push('\n');
+            }
         }
-        if on && !t.is_empty() {
-            out.push_str(t);
-            out.push('\n');
+    } else {
+        // macOS: "? (IP) at MAC on iface" — no block headers, each line stands alone.
+        // Include lines whose IP is link-local or shares a /24 with a car interface.
+        for l in text.lines() {
+            if let Some(ip) = arp_macos_ip(l) {
+                let o = ip.octets();
+                let on_car = o[..2] == [169, 254] || car_ifs.iter().any(|c| c.octets()[..3] == o[..3]);
+                if on_car {
+                    out.push_str(l.trim());
+                    out.push('\n');
+                }
+            }
         }
     }
     out
@@ -1565,32 +1393,70 @@ fn enet_arp(text: &str, car_ifs: &[Ipv4Addr]) -> String {
 
 /// the devices of the cable's blocks (arp -a): no broadcast or multicast, not the laptop itself
 fn arp_neighbours(text: &str, car_ifs: &[Ipv4Addr]) -> Vec<String> {
-    let (mut v, mut on) = (Vec::new(), false);
-    for l in text.lines().map(str::trim) {
-        if let Some(ip) = arp_header(l) {
-            on = car_block(ip, car_ifs);
-            continue;
+    let mut v = Vec::new();
+    if cfg!(windows) {
+        let mut on = false;
+        for l in text.lines().map(str::trim) {
+            if let Some(ip) = arp_header(l) {
+                on = car_block(ip, car_ifs);
+                continue;
+            }
+            let Some(ip) = l.split_whitespace().next().and_then(|w| w.parse::<Ipv4Addr>().ok()) else { continue };
+            let o = ip.octets();
+            let broadcast = if o[..2] == [169, 254] { o[2..] == [255, 255] } else { o[3] == 255 };
+            if on && !ip.is_multicast() && !ip.is_broadcast() && !broadcast && !v.contains(&ip.to_string()) {
+                v.push(ip.to_string());
+            }
         }
-        let Some(ip) = l.split_whitespace().next().and_then(|w| w.parse::<Ipv4Addr>().ok()) else { continue };
-        let o = ip.octets();
-        let broadcast = if o[..2] == [169, 254] { o[2..] == [255, 255] } else { o[3] == 255 };
-        if on && !ip.is_multicast() && !ip.is_broadcast() && !broadcast && !v.contains(&ip.to_string()) {
-            v.push(ip.to_string());
+    } else {
+        // macOS: "? (IP) at MAC on iface" — flat list, no Interface headers.
+        // An entry is on a car network when it is link-local, or shares a /24 with a car interface.
+        let on_car_net = |ip: Ipv4Addr| -> bool {
+            let o = ip.octets();
+            o[..2] == [169, 254] || car_ifs.iter().any(|c| c.octets()[..3] == o[..3])
+        };
+        for l in text.lines() {
+            let Some(ip) = arp_macos_ip(l) else { continue };
+            if l.contains("(incomplete)") { continue; }
+            let o = ip.octets();
+            let broadcast = if o[..2] == [169, 254] { o[2..] == [255, 255] } else { o[3] == 255 };
+            if !ip.is_multicast() && !ip.is_broadcast() && !broadcast
+                && on_car_net(ip)
+                && !v.contains(&ip.to_string())
+            {
+                v.push(ip.to_string());
+            }
         }
     }
     v
 }
 
 fn arp_text() -> String {
-    system_cmd(r"System32\arp.exe").arg("-a").output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default()
+    #[cfg(windows)]
+    { system_cmd(r"System32\arp.exe").arg("-a").output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default() }
+    #[cfg(not(windows))]
+    { std::process::Command::new("arp").arg("-a").output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default() }
 }
 
-/// the laptop's IPv4 addresses from ipconfig (every language writes "IPv4" on that line); no loopback
+/// the laptop's IPv4 addresses from ipconfig / ifconfig; no loopback
 fn local_ipv4s(text: &str) -> Vec<Ipv4Addr> {
-    let mut v: Vec<Ipv4Addr> = text.lines().filter(|l| l.contains("IPv4"))
-        .filter_map(|l| l.rsplit(':').next()?.split(|c: char| !(c.is_ascii_digit() || c == '.')).find_map(|w| w.parse().ok()))
-        .filter(|ip: &Ipv4Addr| !ip.is_loopback() && !ip.is_unspecified())
-        .collect();
+    let mut v: Vec<Ipv4Addr> = if cfg!(windows) {
+        // Windows ipconfig: every language writes "IPv4" on that line
+        text.lines().filter(|l| l.contains("IPv4"))
+            .filter_map(|l| l.rsplit(':').next()?.split(|c: char| !(c.is_ascii_digit() || c == '.')).find_map(|w| w.parse().ok()))
+            .filter(|ip: &Ipv4Addr| !ip.is_loopback() && !ip.is_unspecified())
+            .collect()
+    } else {
+        // macOS/Unix ifconfig: "inet 169.254.12.34 netmask ..."
+        text.lines()
+            .filter_map(|l| {
+                let l = l.trim();
+                if !l.starts_with("inet ") || l.starts_with("inet6 ") { return None; }
+                l.split_whitespace().nth(1)?.parse::<Ipv4Addr>().ok()
+            })
+            .filter(|ip| !ip.is_loopback() && !ip.is_unspecified())
+            .collect()
+    };
     v.dedup();
     v
 }
@@ -1642,7 +1508,12 @@ pub(crate) fn car_networks() -> Vec<(Ipv4Addr, Ipv4Addr)> {
             return v.clone();
         }
     }
-    let text = system_cmd(r"System32\ipconfig.exe").output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+    let text = {
+        #[cfg(windows)]
+        { system_cmd(r"System32\ipconfig.exe").output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default() }
+        #[cfg(not(windows))]
+        { std::process::Command::new("ifconfig").output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default() }
+    };
     let found = discover(&local_ipv4s(&text), Duration::from_millis(1500));
     *LAST.lock().unwrap() = Some((Instant::now(), found.clone()));
     found
@@ -1686,10 +1557,16 @@ fn diagnose_connection(o: &Opts, error: &str) -> (String, u16, String) {
     let cars = car_networks();
     let car_ifs: Vec<Ipv4Addr> = cars.iter().map(|c| c.0).collect();
     let gateways: Vec<String> = cars.iter().map(|c| c.1.to_string()).collect();
-    let ver = system_cmd(r"System32\cmd.exe").args(["/c", "ver"]).output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+    let ver = {
+        #[cfg(windows)]
+        { system_cmd(r"System32\cmd.exe").args(["/c", "ver"]).output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default() }
+        #[cfg(not(windows))]
+        { std::process::Command::new("sw_vers").output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default() }
+    };
     let mut hosts = vec![o.host.clone()];
     hosts.extend(car_hosts().into_iter().filter(|h| h != &o.host));
-    let mut r = format!("NBT CarPlay {} connection report\nWindows: {ver}\nError: {error}\n\nBMW gateways (vehicle discovery):\n", env!("CARGO_PKG_VERSION"));
+    let os_label = if cfg!(windows) { "Windows" } else { "macOS" };
+    let mut r = format!("NBT CarPlay {} connection report\n{os_label}: {ver}\nError: {error}\n\nBMW gateways (vehicle discovery):\n", env!("CARGO_PKG_VERSION"));
     if cars.is_empty() {
         r.push_str("  none answered\n");
     }
@@ -1895,9 +1772,7 @@ pub(crate) fn test_hook(name: &str) -> Option<String> {
     if cfg!(debug_assertions) { std::env::var(name).ok() } else { None }
 }
 
-pub(crate) fn sha256_hex(data: &[u8]) -> String {
-    Sha256::digest(data).iter().map(|b| format!("{b:02x}")).collect()
-}
+pub(crate) use unit_probe::sha256_hex;
 
 /// An official release this installer can put on a head unit: never changed, taken from this PC when it is here
 /// already (its sha256 is the release's: the release zip's packages folder has them all), otherwise downloaded.
@@ -1922,7 +1797,12 @@ const NBT_PACKAGE: Package = Package {
 pub(crate) fn local_package(exe_dir: &PathBuf, p: &Package) -> (Option<PathBuf>, bool) {
     let want = test_hook(p.sha_hook).unwrap_or_else(|| p.sha256.to_string());
     let downloads = test_hook("NBT_DOWNLOADS").map(PathBuf::from)
-        .or_else(|| std::env::var("USERPROFILE").ok().map(|u| PathBuf::from(u).join("Downloads")));
+        .or_else(|| {
+            #[cfg(windows)]
+            { std::env::var("USERPROFILE").ok().map(|u| PathBuf::from(u).join("Downloads")) }
+            #[cfg(not(windows))]
+            { std::env::var("HOME").ok().map(|h| PathBuf::from(h).join("Downloads")) }
+        });
     let mut found: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
     for dir in [exe_dir.clone(), exe_dir.join("packages")].into_iter().chain(downloads) {
         for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
@@ -2533,6 +2413,15 @@ fn main() {
         // no sleep and no screen lock while a job runs (a remote helper's session would freeze); ends with the process
         SetThreadExecutionState(0x8000_0000 | 0x1 | 0x2); // ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
     }
+    // macOS: prevent idle sleep while a job runs; caffeinate exits when our stdin pipe closes (on our exit)
+    #[cfg(not(windows))]
+    let _caffeinate = std::process::Command::new("caffeinate")
+        .arg("-i")
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .ok();
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|a| matches!(a.as_str(), "sd-write" | "sd-wifi" | "sd-clear" | "sd-empty")) {
         std::process::exit(sdcard::elevated(&args)); // the card buttons started this as administrator
@@ -2601,10 +2490,12 @@ mod tests {
                 let _ = std::io::Write::write_all(&mut &c, b"SSH-2.0-test\r\n");
             }
         });
-        let quiet = std::net::TcpListener::bind("127.0.0.2:0").unwrap();
-        let qport = quiet.local_addr().unwrap().port();
         assert_eq!(super::ssh_sweep(&[ip("127.0.0.1"), ip("127.0.0.3")], &[port]), vec![ip("127.0.0.1")]);
-        assert!(super::ssh_sweep(&[ip("127.0.0.2")], &[qport]).is_empty());
+        // 127.0.0.2 is not bindable on macOS without an alias; test the quiet-listener path where available
+        if let Ok(quiet) = std::net::TcpListener::bind("127.0.0.2:0") {
+            let qport = quiet.local_addr().unwrap().port();
+            assert!(super::ssh_sweep(&[ip("127.0.0.2")], &[qport]).is_empty());
+        }
     }
 
     #[test]
@@ -2623,6 +2514,7 @@ mod tests {
         }
         assert_eq!(super::explain(&format!("{} x", super::KEY_MISMATCH)).0, 17);
     }
+    #[cfg(windows)]
     /// Every child process goes through system_cmd (no console) or is the GUI's own job run, which sets the flag itself, or the window opening itself once more (DirectX): no console either.
     #[test]
     fn no_child_flashes_a_console() {
@@ -2635,56 +2527,6 @@ mod tests {
     }
 
 
-    #[test]
-    fn df_parse() {
-        assert_eq!(parse_df_avail("Filesystem 1K-blocks Used Available Use% Mounted on\n/dev/hd0t178 2048000 900000 1148000 44% /var\n"), Some(1148000));
-        assert_eq!(parse_df_avail("Filesystem 1k-blocks Used Available Capacity Mounted on\n/dev/a-very-long-name\n  2048000 900000 1148000 44% /var\n"), Some(1148000));
-        // two real EntryNav2 units that said 0 MB (issue 72 and the CarPlay project's issue 90), and one that is really full
-        let en = "Filesystem           1K-blocks      Used Available Use% Mounted on\n/dev/root              4932636   4871600         0 100% /\n";
-        assert_eq!(parse_df_free(en), Some(61036));
-        assert_eq!(parse_df_free(&en.replace("4871600", "4664236")), Some(268400));
-        assert_eq!(parse_df_free(&en.replace("4871600", "4932636")), Some(0));
-        assert_eq!(parse_df_free("Filesystem 1K-blocks Used Available Use% Mounted on\n/dev/a-very-long-name\n  4932636 4871600 0 100% /\n"), Some(61036));
-        assert_eq!(parse_df_free("df: not found"), None);
-        assert_eq!(parse_df_avail("df: not found"), None);
-        assert_eq!(parse_df_avail(""), None);
-    }
-
-    #[test]
-    fn android_hints() {
-        let ve = "AA_STEP Android Auto: version exchange";
-        assert!(android_hint(ve, "state=connecting", 0).unwrap().contains("Add new cars"));
-        assert!(android_hint(&format!("{ve}\nAA_STEP Android Auto: TLS handshake"), "", 0).unwrap().contains("date and time"));
-        assert!(android_hint(&format!("{ve}\nAA_STEP ready"), "state=replug_required", 9).is_none());
-        assert!(android_hint(ve, "", 5).unwrap().contains("USB errors"));
-        assert!(android_hint("", "state=unsupported_device", 0).unwrap().contains("USB sticks"));
-        assert!(android_hint("[AASession] Protocol refused: 1.6 status=1", "", 0).unwrap().contains("update Android Auto"));
-        assert!(android_hint("", "state=replug_required", 0).unwrap().contains("three times"));
-        assert!(android_hint("", "state=connecting", 0).is_none());
-    }
-
-    #[test]
-    fn iphone_hints() {
-        assert!(iphone_hint("usb: x\niap2: power: the iPhone may draw 1000 mA\nusb: the iPhone was unplugged", 0).unwrap().contains("Limit supplied power"));
-        assert!(iphone_hint("power: the iPhone may draw 1000 mA\nairplay: auth-setup\nusb: the iPhone was unplugged", 0).is_none());
-        assert!(iphone_hint("lockdown: no answer", 0).unwrap().contains("cable"));
-        assert!(iphone_hint("", 5).unwrap().contains("cable"));
-        assert!(iphone_hint("usb: no CarPlay configuration (multiplexor + NCM) after the request", 0).unwrap().contains("Screen Time"));
-        assert!(iphone_hint("Tap Trust on the iPhone", 0).unwrap().contains("Trust"));
-        assert!(iphone_hint("Tap Trust on the iPhone\niap2: authentication succeeded", 0).is_none());
-    }
-
-    #[test]
-    fn knob_hint_one_fix_line_per_controller_problem() {
-        let k = |l: &str| knob_hint(l).unwrap_or("");
-        assert!(knob_hint("[MOST] opening X.DSYSMOSTServer 4.3\n[Knob] t=30s link=up forwarded=1").is_none());
-        assert!(knob_hint("").is_none());
-        assert!(k("[MOST] opening X.DSYSMOSTServer 4.4\n[Knob] t=30s link=detached").contains("click Fix iDrive controller"));
-        assert!(k("[MOST] opening X.DSYSMOSTServer 4.4\n[Knob] t=30s link=detached").contains("MEDIA"));
-        assert!(k("[MOST] opening X.DSYSMOSTServer 4.3\n[Knob] t=30s link=detached").contains("reboot the head unit once"));
-        assert!(k("[MOST] opening X.DSYSMOSTServer 4.4\n[MOST] DSI open FAILED: no MOST messages").contains("could not open"));
-        assert!(k("[MOST] registered: clientId=0 deviceId=0x0000  (REGISTRATION REFUSED)\n[Knob] t=30s link=detached").contains("another add-on"));
-    }
     use super::*;
 
     #[test]
@@ -2744,21 +2586,35 @@ mod tests {
 
     #[test]
     fn cable_from_arp() {
-        let up = "Interface: 192.168.1.5 --- 0x5\n  192.168.1.1  aa-bb  dynamic\n\nInterface: 169.254.20.7 --- 0x9\n  Internet Address  Physical\n  169.254.12.40  00-01  dynamic\n  169.254.255.255  ff-ff  static\n";
-        assert!(arp_cable(up));
-        let alone = "Interface: 169.254.20.7 --- 0x9\n  169.254.255.255  ff-ff  static\n  224.0.0.22  01-00  static\n";
-        assert!(!arp_cable(alone)); // our own address only: nothing answered on the cable
-        assert!(!arp_cable("Interface: 192.168.1.5 --- 0x5\n  169.254.1.1  aa  dynamic\n"));
-        let only = enet_arp(up, &[]);
-        assert!(only.contains("169.254.12.40") && !only.contains("192.168")); // the home network never goes in the report
-        // another language, the laptop's own address and the broadcast are not devices
-        let fr = "Interface : 169.254.20.7 --- 0x9\n  Adresse Internet  Adresse physique\n  169.254.12.255  00-01  dynamique\n  169.254.255.255  ff  statique\n";
-        assert_eq!(arp_neighbours(fr, &[]), vec!["169.254.12.255"]);
-        // a car on another range counts only where a BMW gateway answered from that laptop address
-        let wifi = "Interface: 192.168.16.5 --- 0x7\n  192.168.16.216  aa  dynamic\n  192.168.16.229  bb  dynamic\n  192.168.16.255  ff  static\n  224.0.0.22  01  static\n";
-        assert!(arp_neighbours(wifi, &[]).is_empty());
-        assert_eq!(arp_neighbours(wifi, &["192.168.16.5".parse().unwrap()]), vec!["192.168.16.216", "192.168.16.229"]);
-        assert!(enet_arp(wifi, &["192.168.16.5".parse().unwrap()]).contains("192.168.16.229"));
+        #[cfg(windows)]
+        {
+            let up = "Interface: 192.168.1.5 --- 0x5\n  192.168.1.1  aa-bb  dynamic\n\nInterface: 169.254.20.7 --- 0x9\n  Internet Address  Physical\n  169.254.12.40  00-01  dynamic\n  169.254.255.255  ff-ff  static\n";
+            assert!(arp_cable(up));
+            let alone = "Interface: 169.254.20.7 --- 0x9\n  169.254.255.255  ff-ff  static\n  224.0.0.22  01-00  static\n";
+            assert!(!arp_cable(alone));
+            assert!(!arp_cable("Interface: 192.168.1.5 --- 0x5\n  169.254.1.1  aa  dynamic\n"));
+            let only = enet_arp(up, &[]);
+            assert!(only.contains("169.254.12.40") && !only.contains("192.168"));
+            let fr = "Interface : 169.254.20.7 --- 0x9\n  Adresse Internet  Adresse physique\n  169.254.12.255  00-01  dynamique\n  169.254.255.255  ff  statique\n";
+            assert_eq!(arp_neighbours(fr, &[]), vec!["169.254.12.255"]);
+            let wifi = "Interface: 192.168.16.5 --- 0x7\n  192.168.16.216  aa  dynamic\n  192.168.16.229  bb  dynamic\n  192.168.16.255  ff  static\n  224.0.0.22  01  static\n";
+            assert!(arp_neighbours(wifi, &[]).is_empty());
+            assert_eq!(arp_neighbours(wifi, &["192.168.16.5".parse().unwrap()]), vec!["192.168.16.216", "192.168.16.229"]);
+            assert!(enet_arp(wifi, &["192.168.16.5".parse().unwrap()]).contains("192.168.16.229"));
+        }
+        #[cfg(not(windows))]
+        {
+            let up = "? (169.254.12.40) at 00:01:02:03:04:05 on en0 ifscope [ethernet]\n? (169.254.255.255) at ff:ff:ff:ff:ff:ff on en0 ifscope [ethernet]\n";
+            assert!(arp_cable(up));
+            let alone = "? (169.254.255.255) at ff:ff:ff:ff:ff:ff on en0 ifscope [ethernet]\n";
+            assert!(!arp_cable(alone));
+            let only = enet_arp(up, &[]);
+            assert!(only.contains("169.254.12.40"));
+            let wifi = "? (192.168.16.216) at aa:bb:cc:dd:ee:ff on en0 ifscope [ethernet]\n? (192.168.16.229) at aa:bb:cc:dd:ee:00 on en0 ifscope [ethernet]\n? (192.168.16.255) at ff:ff:ff:ff:ff:ff on en0 ifscope [ethernet]\n";
+            assert!(arp_neighbours(wifi, &[]).is_empty());
+            assert_eq!(arp_neighbours(wifi, &["192.168.16.5".parse().unwrap()]), vec!["192.168.16.216", "192.168.16.229"]);
+            assert!(enet_arp(wifi, &["192.168.16.5".parse().unwrap()]).contains("192.168.16.229"));
+        }
         assert!(parse(vec!["--slot".into(), "c".into()], PathBuf::new()).is_err());
         assert!(parse(vec!["--port".into()], PathBuf::new()).is_err());
         assert!(parse(vec!["--bogus".into()], PathBuf::new()).is_err());
@@ -2766,10 +2622,18 @@ mod tests {
 
     #[test]
     fn laptop_addresses_and_discovery() {
-        let en = "Ethernet adapter Ethernet 2:\n   IPv4 Address. . . . . . . . . . . : 169.254.20.7(Preferred)\n   Subnet Mask . . : 255.255.0.0\n";
-        let de = "   IPv4-Adresse  . . . . . . . . . . : 192.168.16.5(Bevorzugt)\n   IPv4-Adresse . . : 127.0.0.1\n";
-        assert_eq!(local_ipv4s(en), vec!["169.254.20.7".parse::<Ipv4Addr>().unwrap()]);
-        assert_eq!(local_ipv4s(de), vec!["192.168.16.5".parse::<Ipv4Addr>().unwrap()]);
+        #[cfg(windows)]
+        {
+            let en = "Ethernet adapter Ethernet 2:\n   IPv4 Address. . . . . . . . . . . : 169.254.20.7(Preferred)\n   Subnet Mask . . : 255.255.0.0\n";
+            let de = "   IPv4-Adresse  . . . . . . . . . . : 192.168.16.5(Bevorzugt)\n   IPv4-Adresse . . : 127.0.0.1\n";
+            assert_eq!(local_ipv4s(en), vec!["169.254.20.7".parse::<Ipv4Addr>().unwrap()]);
+            assert_eq!(local_ipv4s(de), vec!["192.168.16.5".parse::<Ipv4Addr>().unwrap()]);
+        }
+        #[cfg(not(windows))]
+        {
+            let en = "en0: flags=8863<UP> mtu 1500\n\tinet 169.254.20.7 netmask 0xffff0000 broadcast 169.254.255.255\n";
+            assert_eq!(local_ipv4s(en), vec!["169.254.20.7".parse::<Ipv4Addr>().unwrap()]);
+        }
         assert!(bmw_answer(b"\0\0\0\x32\0\x11DIAGADR10BMWMAC001A37BMWVINWBA3A5C50CF256985"));
         assert!(!bmw_answer(b"\0\0\0\0\0\x11") && !bmw_answer(b"hello there"));
         assert!(discover(&[], Duration::from_millis(50)).is_empty());
@@ -2821,5 +2685,51 @@ mod tests {
     #[test]
     fn hsfz_reset_frame() {
         assert_eq!(hsfz_frame(1, &[0xF4, 0x63, 0x11, 0x01]), vec![0, 0, 0, 4, 0, 1, 0xF4, 0x63, 0x11, 0x01]);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn local_ipv4s_macos_ifconfig() {
+        let text = "en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n\
+            \tinet 169.254.12.34 netmask 0xffff0000 broadcast 169.254.255.255\n\
+            \tinet6 fe80::1 prefixlen 64 scopeid 0x4\n\
+            lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384\n\
+            \tinet 127.0.0.1 netmask 0xff000000\n";
+        let ips = local_ipv4s(text);
+        assert_eq!(ips, vec!["169.254.12.34".parse::<Ipv4Addr>().unwrap()]);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn arp_macos_ip_parsing() {
+        assert_eq!(arp_macos_ip("? (169.254.1.2) at a0:b1:c2:d3:e4:f5 on en0 ifscope [ethernet]"),
+            Some("169.254.1.2".parse::<Ipv4Addr>().unwrap()));
+        assert_eq!(arp_macos_ip("? (169.254.255.255) at ff:ff:ff:ff:ff:ff on en0 ifscope [ethernet]"),
+            Some("169.254.255.255".parse::<Ipv4Addr>().unwrap()));
+        assert_eq!(arp_macos_ip("not an arp line"), None);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn arp_neighbours_macos_format() {
+        let text = "? (169.254.1.2) at a0:b1:c2:d3:e4:f5 on en0 ifscope [ethernet]\n\
+            ? (169.254.255.255) at ff:ff:ff:ff:ff:ff on en0 ifscope [ethernet]\n\
+            ? (192.168.1.1) at b0:c1:d2:e3:f4:05 on en1 ifscope [ethernet]\n";
+        let neighbours = arp_neighbours(text, &[]);
+        assert_eq!(neighbours, vec!["169.254.1.2".to_string()]);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn system_cmd_maps_explorer_to_open() {
+        let cmd = system_cmd("explorer.exe");
+        assert_eq!(cmd.get_program(), "open");
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn system_cmd_maps_notepad_to_open() {
+        let cmd = system_cmd(r"System32\notepad.exe");
+        assert_eq!(cmd.get_program(), "open");
     }
 }
