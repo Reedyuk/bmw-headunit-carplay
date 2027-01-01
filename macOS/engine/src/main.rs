@@ -8,6 +8,7 @@ mod ssh_profiles;
 #[path = "../../../src/evo_ops.rs"]
 #[allow(dead_code)]
 mod evo_ops;
+mod media;
 mod nbt;
 mod unit;
 #[cfg(test)]
@@ -58,7 +59,7 @@ fn link(name: &str) -> io::Result<Value> {
 /// Input arrives on stdin only, so no argument ever carries a secret or a path.
 fn main() {
     let action = std::env::args().nth(1);
-    if !matches!(action.as_deref(), Some("inspect" | "link" | "unit")) {
+    if !matches!(action.as_deref(), Some("inspect" | "link" | "unit" | "media")) {
         std::process::exit(2);
     }
     let mut data = Vec::new();
@@ -67,6 +68,7 @@ fn main() {
     }
     let result = match action.as_deref() {
         Some("inspect") => inspect(data).map_err(|_| 3),
+        Some("media") => std::str::from_utf8(&data).map_err(|_| 3).and_then(|xml| media::list(xml).map_err(|_| 3)),
         Some("unit") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| match unit::run(&r) {
             Ok(v) => Ok(json!({"ok": true, "result": v})),
             Err((3, _)) => Err(3),

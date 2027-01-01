@@ -162,3 +162,16 @@ extension Flow {
         }
     }
 }
+
+extension Flow {
+    @MainActor func testDeviceTabListsRemovableMediaReadOnly() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--scripted-unit"]
+        app.launch()
+        app.descendants(matching: .any)["Device"].firstMatch.click()
+        app.buttons["refreshMedia"].click()
+        XCTAssertTrue(app.staticTexts["disk4 · 14.8 GB · Holds /Volumes/DEMO STICK"].waitForExistence(timeout: 10)
+            || app.staticTexts.containing(NSPredicate(format: "value CONTAINS 'disk4'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Erase"].exists || app.buttons["Format"].exists)
+    }
+}

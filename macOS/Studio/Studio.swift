@@ -25,11 +25,13 @@ import UniformTypeIdentifiers
 struct Root: View {
     @StateObject private var link: WiredLink
     @StateObject private var unit: UnitActions
+    @StateObject private var media: MediaList
 
     init() {
         let scripted = ProcessInfo.processInfo.arguments.contains("--scripted-unit")
         let wired = WiredLink(transport: scripted ? ScriptedTransport() : WiredTransport())
         _link = StateObject(wrappedValue: wired)
+        _media = StateObject(wrappedValue: MediaList(source: scripted ? ScriptedMedia() : DiskutilMedia()))
         _unit = StateObject(wrappedValue: scripted ? ScriptedUnit() : RealUnit { [unowned wired] in
             wired.address.map { ("\($0)", Int(wired.port?.rawValue ?? 22)) }
         })
@@ -38,7 +40,7 @@ struct Root: View {
     var body: some View {
         TabView {
             Manual(link: link).tabItem { Text("Diagnostics") }
-            DeviceView(link: link, unit: unit).tabItem { Text("Device") }
+            DeviceView(link: link, unit: unit, media: media).tabItem { Text("Device") }
             CatalogView().tabItem { Text("Units") }
             PackagesView().tabItem { Text("Packages") }
             AboutView().tabItem { Text("About") }

@@ -3,6 +3,7 @@ import SwiftUI
 struct DeviceView: View {
     @ObservedObject var link: WiredLink
     @ObservedObject var unit: UnitActions
+    @ObservedObject var media: MediaList
 
     var body: some View {
         Form {
@@ -22,6 +23,16 @@ struct DeviceView: View {
                     VStack(alignment: .leading) {
                         Button(action.name) { unit.perform(action.name) }.disabled(!action.enabled)
                         Text(action.reason).font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Section("Removable media (read-only)") {
+                Button("Look for removable media") { media.refresh() }.accessibilityIdentifier("refreshMedia")
+                Text(media.message).font(.callout).foregroundStyle(.secondary).accessibilityIdentifier("mediaMessage")
+                ForEach(media.disks) { disk in
+                    VStack(alignment: .leading) {
+                        Text(disk.summary)
+                        ForEach(disk.volumes, id: \.id) { Text("\($0.name) · \($0.filesystem)").font(.callout).foregroundStyle(.secondary) }
                     }
                 }
             }
