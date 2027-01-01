@@ -12,7 +12,11 @@ sh Demo/run.sh
 
 The script zips `nbt-log/` to `/tmp/bmw-studio-demo/demo-nbt-log.zip`, builds the app and launches it. Use `--no-launch` to build only.
 
-## Try it
+## Simulated device walkthrough
+
+Open the **Demo** tab. Every screen carries the banner "Simulated · no device is contacted and nothing is installed". Press Connect, Check, Install package (five timed steps), then try Simulate disconnect. An interrupted install is never shown as success: Recover re-checks and you retry. After a full install, Remove package returns the unit to "Removed". Reset, or leaving the tab, clears all state. `Studio/Demo.swift` holds only in-memory state and uses no network, files or processes.
+
+## Try it with a log
 
 1. Diagnostics tab: **Open log…**, press Cmd-Shift-G, paste the zip path the script printed, then press Return twice.
 2. Expect these findings: `QNX system information present`, `Root volume • 524288 KiB available`, `USB control transfer errors • 3` and `iDrive • Controller link reported up`.

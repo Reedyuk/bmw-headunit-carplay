@@ -26,6 +26,7 @@ struct Root: View {
     var body: some View {
         TabView {
             Manual().tabItem { Text("Diagnostics") }
+            DemoView().tabItem { Text("Demo") }
             CatalogView().tabItem { Text("Units") }
             PackagesView().tabItem { Text("Packages") }
             AboutView().tabItem { Text("About") }

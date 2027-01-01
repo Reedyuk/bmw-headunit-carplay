@@ -21,7 +21,7 @@ The Units tab lists the Windows catalog families and tools. Each entry states th
 
 ## Demo data
 
-[Demo/README.md](Demo/README.md) explains how to run the app with a synthetic log using `sh Demo/run.sh`.
+[Demo/README.md](Demo/README.md) explains how to run the app with a synthetic log using `sh Demo/run.sh`. The Demo tab is a labelled simulation of a unit (connect, check, install, interruption, recovery, removal); run `sh Checks/demo.sh` for its state-machine check.
 
 ## Verification
 
@@ -32,7 +32,7 @@ cargo test --locked --manifest-path engine/Cargo.toml
 xcodebuild -scheme Studio -destination 'platform=macOS,arch=arm64' CODE_SIGN_IDENTITY=- test
 ```
 
-All four UI tests pass on the development Mac, including the real open and save panels with a cancelled save and the demo log in dark appearance. VoiceOver and keyboard-only navigation are not verified.
+All five UI tests pass on the development Mac, including the real open and save panels with a cancelled save, the demo log in dark appearance and the simulated Demo walkthrough. VoiceOver and keyboard-only navigation are not verified.
 
 ## Report verification for #22
 

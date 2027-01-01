@@ -8,12 +8,14 @@
 
 /* Begin PBXBuildFile section */
 		3843E95D2B5B211E6B7DE380 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEA4801430A07876D8FD74C2 /* Catalog.swift */; };
+		3CE0E5253A6112304FF49350 /* Demo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7EDCE963D44C6843818881C /* Demo.swift */; };
 		48C6EC16D8A6B564B3C3683F /* Manual.swift in Sources */ = {isa = PBXBuildFile; fileRef = BABC6EC608C9C0AFD60142FC /* Manual.swift */; };
 		5F8A52503934404D503E6E63 /* Report.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFD9E682BDD21D16C61B2F0B /* Report.swift */; };
 		606D463F0CAE3121EBD2D5E5 /* Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30EB3125342D05185BC3C8A0 /* Studio.swift */; };
 		73B0BAF43154417AE6368CDE /* Flow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B4A85F5FC08582B0C03A766 /* Flow.swift */; };
 		80BC714C13EEF40E2E02BF67 /* History.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C8AA7C508A58BAA9DC4273D /* History.swift */; };
 		BDDB0C3E39918DFE128035F1 /* CatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16213AEC3A294CF44D2FB8FD /* CatalogView.swift */; };
+		CA4B6B311F3A79E507BEC678 /* DemoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5EE4AB70AD98BC5495B7FC /* DemoView.swift */; };
 		E86E7544BB3B1E510E8B2F58 /* Suggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 034900F78658E933C70D778C /* Suggestions.swift */; };
 		EB809F532D7B9EDC9CD7C008 /* Offline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CF7720D0164132B7AD5CC10 /* Offline.swift */; };
 		F383D8609494A3C65A2174FE /* Outcomes.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6874F46BEDF208D5F7F91E /* Outcomes.swift */; };
@@ -37,6 +39,8 @@
 		30EB3125342D05185BC3C8A0 /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Studio.swift; sourceTree = "<group>"; };
 		3B4A85F5FC08582B0C03A766 /* Flow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flow.swift; sourceTree = "<group>"; };
 		3CF7720D0164132B7AD5CC10 /* Offline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Offline.swift; sourceTree = "<group>"; };
+		A7EDCE963D44C6843818881C /* Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Demo.swift; sourceTree = "<group>"; };
+		AB5EE4AB70AD98BC5495B7FC /* DemoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoView.swift; sourceTree = "<group>"; };
 		BABC6EC608C9C0AFD60142FC /* Manual.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Manual.swift; sourceTree = "<group>"; };
 		CA6874F46BEDF208D5F7F91E /* Outcomes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Outcomes.swift; sourceTree = "<group>"; };
 		CA94FB0F888AEB9A1FF74FF4 /* BMW Headunit Studio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BMW Headunit Studio.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -67,6 +71,8 @@
 			children = (
 				DEA4801430A07876D8FD74C2 /* Catalog.swift */,
 				16213AEC3A294CF44D2FB8FD /* CatalogView.swift */,
+				A7EDCE963D44C6843818881C /* Demo.swift */,
+				AB5EE4AB70AD98BC5495B7FC /* DemoView.swift */,
 				2C8AA7C508A58BAA9DC4273D /* History.swift */,
 				BABC6EC608C9C0AFD60142FC /* Manual.swift */,
 				3CF7720D0164132B7AD5CC10 /* Offline.swift */,
@@ -197,6 +203,8 @@
 			files = (
 				3843E95D2B5B211E6B7DE380 /* Catalog.swift in Sources */,
 				BDDB0C3E39918DFE128035F1 /* CatalogView.swift in Sources */,
+				3CE0E5253A6112304FF49350 /* Demo.swift in Sources */,
+				CA4B6B311F3A79E507BEC678 /* DemoView.swift in Sources */,
 				80BC714C13EEF40E2E02BF67 /* History.swift in Sources */,
 				48C6EC16D8A6B564B3C3683F /* Manual.swift in Sources */,
 				EB809F532D7B9EDC9CD7C008 /* Offline.swift in Sources */,
