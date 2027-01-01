@@ -6,6 +6,8 @@ import Network
     @Published var selection = ""
     @Published private(set) var status: LinkStatus = .disconnected
     var active: Bool { status == .connecting || status == .connected }
+    private(set) var address: IPv4Address?
+    private(set) var port: NWEndpoint.Port?
     private let transport: LinkTransport
     private var handle: LinkHandle?
     private var attempt = UUID()
@@ -66,6 +68,8 @@ import Network
     func connect(_ address: IPv4Address, port: NWEndpoint.Port) {
         guard !active, adapters.contains(selection) else { return }
         activity.begin()
+        self.address = address
+        self.port = port
         let id = UUID()
         attempt = id
         status = .connecting

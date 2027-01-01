@@ -1,6 +1,6 @@
 # Run the Mac app with demo data
 
-The Mac app is read-only and collects nothing from a head unit, so the demo data is a small synthetic Windows-style NBT log in `nbt-log/`. It contains no real vehicle data.
+The Mac app collects nothing from a head unit, so the demo data is a small synthetic Windows-style NBT log in `nbt-log/`. It contains no real vehicle data.
 
 ## Quick start
 
@@ -25,7 +25,7 @@ Any other address fails to connect, as with no unit attached. Nothing touches th
 
 ## With a real unit
 
-Without the flag the app uses the real network (`NWPathMonitor`, ARP suggestions, a TCP connection). The Device tab always lists the actions but keeps them all disabled with a reason, because the Mac app sends no commands to a unit.
+Without the flag the app uses the real network (`NWPathMonitor`, ARP suggestions, a TCP connection). The Device tab lists the actions and enables them only for a connected unit with a root password entered; the scripted demo unit answers them itself.
 
 ## Try it with a log
 

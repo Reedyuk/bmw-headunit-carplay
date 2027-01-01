@@ -2,6 +2,10 @@
 
 Apple silicon, macOS 15 or later. Open the Studio scheme in Xcode 26 with stable Rust and Cargo on PATH. XcodeGen regenerates the project from project.yml. The first build downloads the locked Rust dependencies.
 
+## Device actions (unverified on hardware)
+
+The Device tab can check, install, remove and restart CarPlay Advanced Settings on an NBT EVO over SSH, using the same unit-side code as the Windows installer. It asks for the unit's root password, the official release zip and (for install) a backup folder, and confirms before any change. These writes have not been run against a real head unit from the Mac yet.
+
 ## Read-only diagnostics
 
 - This Mac shows a snapshot from getifaddrs. Active IPv4 includes loopback. Use Check again after changing the cable or IP settings.

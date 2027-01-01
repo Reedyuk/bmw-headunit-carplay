@@ -11,6 +11,12 @@ struct DeviceView: View {
                 Text(unit.headline).accessibilityIdentifier("deviceHeadline")
                 if let progress = unit.progress { ProgressView(value: progress) }
             }
+            if unit.takesPassword {
+                Section("Unit login") {
+                    SecureField("Root password", text: $unit.password).accessibilityIdentifier("unitPassword")
+                    Text("Sent only to the unit over SSH. Never saved.").font(.callout).foregroundStyle(.secondary)
+                }
+            }
             Section("Actions") {
                 ForEach(unit.actions) { action in
                     VStack(alignment: .leading) {

@@ -28,8 +28,11 @@ struct Root: View {
 
     init() {
         let scripted = ProcessInfo.processInfo.arguments.contains("--scripted-unit")
-        _link = StateObject(wrappedValue: WiredLink(transport: scripted ? ScriptedTransport() : WiredTransport()))
-        _unit = StateObject(wrappedValue: scripted ? ScriptedUnit() : UnitActions())
+        let wired = WiredLink(transport: scripted ? ScriptedTransport() : WiredTransport())
+        _link = StateObject(wrappedValue: wired)
+        _unit = StateObject(wrappedValue: scripted ? ScriptedUnit() : RealUnit { [unowned wired] in
+            wired.address.map { ("\($0)", Int(wired.port?.rawValue ?? 22)) }
+        })
     }
 
     var body: some View {

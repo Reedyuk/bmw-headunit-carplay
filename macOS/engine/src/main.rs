@@ -1,4 +1,19 @@
 mod recovery;
+#[path = "../../../src/unit_probe.rs"]
+#[allow(dead_code)]
+mod unit_probe;
+#[path = "../../../src/ssh_profiles.rs"]
+#[allow(dead_code)]
+mod ssh_profiles;
+#[path = "../../../src/evo_ops.rs"]
+#[allow(dead_code)]
+mod evo_ops;
+mod nbt;
+mod unit;
+pub(crate) use nbt::Nbt;
+pub(crate) use ssh_profiles::LINK;
+pub(crate) use unit_probe::{safe_name, sha256_hex};
+pub(crate) type R<T> = Result<T, String>;
 use nix::ifaddrs::getifaddrs;
 use nix::net::if_::InterfaceFlags;
 use serde_json::{json, Value};
@@ -41,7 +56,7 @@ fn link(name: &str) -> io::Result<Value> {
 /// Input arrives on stdin only, so no argument ever carries a secret or a path.
 fn main() {
     let action = std::env::args().nth(1);
-    if !matches!(action.as_deref(), Some("inspect" | "link")) {
+    if !matches!(action.as_deref(), Some("inspect" | "link" | "unit")) {
         std::process::exit(2);
     }
     let mut data = Vec::new();
@@ -50,11 +65,17 @@ fn main() {
     }
     let result = match action.as_deref() {
         Some("inspect") => inspect(data).map_err(|_| 3),
+        Some("unit") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| match unit::run(&r) {
+            Ok(v) => Ok(json!({"ok": true, "result": v})),
+            Err((3, _)) => Err(3),
+            Err((_, message)) => Ok(json!({"ok": false, "error": message})),
+        }),
         _ => std::str::from_utf8(&data)
             .map_err(|_| 3)
             .and_then(|name| link(name).map_err(|_| 4)),
     };
     match result {
+        Ok(value) if action.as_deref() == Some("unit") => println!("RESULT {value}"),
         Ok(value) => println!("{value}"),
         Err(code) => std::process::exit(code),
     }

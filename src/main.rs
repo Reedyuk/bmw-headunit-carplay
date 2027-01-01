@@ -21,6 +21,10 @@ pub(crate) use diagnostics::{parse_df_avail, parse_df_free};
 use diagnostics::{android_hint, iphone_hint, knob_hint, knob_state};
 mod gui;
 mod nbtevo;
+mod unit_probe;
+mod evo_ops;
+mod ssh_profiles;
+use ssh_profiles::{ssh_config, Client, SSH_PROFILES};
 mod privacy;
 mod radxa;
 mod sdcard;
@@ -29,8 +33,7 @@ mod wifi;
 mod wireless;
 
 use sha2::{Digest, Sha256};
-use russh::{cipher, client, kex, mac, ChannelMsg, Preferred};
-use std::borrow::Cow;
+use russh::client;
 use std::sync::{Arc, Mutex};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{Read, Write};
@@ -64,18 +67,16 @@ const TRIES: u32 = 3;
 pub(crate) type R<T> = Result<T, String>;
 
 /// errors of the link itself (cable, ignition, a restart of the unit): worth reconnecting and resuming
-pub(crate) const LINK: &str = "Link lost";
+pub(crate) use ssh_profiles::LINK;
 /// the start of the error when the head unit's SSH key is not the one given
-pub(crate) const KEY_MISMATCH: &str = "Not the head unit expected: its SSH key differs:";
+pub(crate) use ssh_profiles::KEY_MISMATCH;
 /// the head unit's SSH key fingerprint this run saw (printed once)
 static SEEN_KEY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 // ---------------------------------------------------------------------------------------------------------------
 // safety: every path that goes into a command is checked here, so no command can touch anything outside our folders
 
-pub(crate) fn safe_name(n: &str) -> bool {
-    !n.is_empty() && n != "." && n != ".." && n.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
-}
+pub(crate) use unit_probe::safe_name;
 
 fn safe_path(p: &str) -> bool {
     let inside = [RT_DIR, PLUGIN_DIR, UPDATE_DIR, SLOT_LINK].iter().any(|d| p == *d || p.starts_with(&format!("{d}/")));
@@ -204,77 +205,7 @@ fn load_payload(dir: &PathBuf) -> R<(String, Vec<(String, String, Vec<u8>)>)> {
 // ---------------------------------------------------------------------------------------------------------------
 // SSH (exec channels only: the NBT's sshd has no reliable SFTP)
 
-struct Client {
-    expected: String,                         // the SHA256 fingerprint given (--host-key / NBT_HOST_KEY / the window), or empty
-    rejection: Arc<std::sync::OnceLock<String>>,
-    seen: Arc<std::sync::OnceLock<String>>,   // the fingerprint the head unit showed
-}
-
-impl client::Handler for Client {
-    type Error = russh::Error;
-    async fn check_server_key(&mut self, key: &russh::keys::PublicKeyOrCertificate) -> Result<bool, Self::Error> {
-        let observed = key.public_key().fingerprint(russh::keys::HashAlg::Sha256).to_string();
-        let _ = self.seen.set(observed.clone());
-        // a fingerprint given is checked before any password is sent; none given: taken, and shown so it can be pinned next time
-        if self.expected.is_empty() || observed == self.expected {
-            return Ok(true);
-        }
-        let _ = self.rejection.set(format!("{KEY_MISMATCH} it shows {observed}, the one given is {}. Login stopped before the password was sent.", self.expected));
-        Ok(false)
-    }
-}
-
-/// SSH settings, tried in turn until the head unit accepts one (other units may differ):
-///   0  modern + old fixed groups, no group exchange (car 2026-12-15, port 31: the NBT answered group exchange with a
-///      1024-bit group, which russh refuses: "Key exchange init failed")
-///   1  only what old OpenSSH / dropbear speak (SHA-1 groups, ssh-rsa / ssh-dss, CBC / 3DES, hmac-sha1)
-///   2  russh's defaults (group exchange included) for a unit that offers nothing else
-const SSH_PROFILES: usize = 3;
 static SSH_OK: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-fn ssh_config(profile: usize) -> client::Config {
-    let d = Preferred::default();
-    fn plus<T: Clone + PartialEq>(base: &[T], old: &[T]) -> Vec<T> {
-        let mut v = base.to_vec();
-        v.extend(old.iter().filter(|o| !base.contains(o)).cloned());
-        v
-    }
-    let old_kex = [kex::DH_G14_SHA1, kex::DH_G1_SHA1];
-    let old_key = [russh::keys::Algorithm::Rsa { hash: None }, russh::keys::Algorithm::Dsa];
-    let old_cipher = [cipher::AES_128_CTR, cipher::AES_192_CTR, cipher::AES_256_CTR, cipher::AES_128_CBC, cipher::AES_192_CBC, cipher::AES_256_CBC, cipher::TRIPLE_DES_CBC];
-    let old_mac = [mac::HMAC_SHA1, mac::HMAC_SHA256, mac::HMAC_SHA512];
-    let preferred = match profile {
-        0 => {
-            let modern: Vec<_> = d.kex.iter().filter(|k| **k != kex::DH_GEX_SHA256 && **k != kex::DH_GEX_SHA1).cloned().collect();
-            Preferred {
-                kex: Cow::Owned(plus(&modern, &old_kex)),
-                key: Cow::Owned(plus(&d.key, &old_key)),
-                cipher: Cow::Owned(plus(&d.cipher, &old_cipher)),
-                mac: Cow::Owned(plus(&d.mac, &old_mac)),
-                ..d
-            }
-        }
-        1 => Preferred {
-            kex: Cow::Owned(old_kex.to_vec()),
-            key: Cow::Owned(old_key.to_vec()),
-            cipher: Cow::Owned(old_cipher.to_vec()),
-            mac: Cow::Owned(old_mac.to_vec()),
-            ..d
-        },
-        _ => Preferred {
-            kex: Cow::Owned(plus(&d.kex, &old_kex)),
-            key: Cow::Owned(plus(&d.key, &old_key)),
-            cipher: Cow::Owned(plus(&d.cipher, &old_cipher)),
-            mac: Cow::Owned(plus(&d.mac, &old_mac)),
-            ..d
-        },
-    };
-    client::Config {
-        inactivity_timeout: Some(Duration::from_secs(150)),
-        keepalive_interval: Some(Duration::from_secs(15)),
-        preferred,
-        ..Default::default()
-    }
-}
 
 /// Remote install: the customer's car-link window shows a 6-digit code; it is sent first on every connection, before SSH.
 fn link_code() -> Option<String> {
@@ -415,27 +346,7 @@ impl Nbt {
         };
         let h = rt.block_on(async {
             let mut h = h;
-            let mut ok = h.authenticate_password(user, password).await.map_err(|e| format!("{LINK} (login: {e})"))?.success();
-            if !ok {
-                // no root password at all (an NBT EVO after its SSH unlock): the "none" login
-                ok = h.authenticate_none(user).await.map(|r| r.success()).unwrap_or(false);
-            }
-            if !ok {
-                // some sshd builds take the password only as "keyboard-interactive": answer each prompt with it
-                use russh::client::KeyboardInteractiveAuthResponse as K;
-                if let Ok(mut r) = h.authenticate_keyboard_interactive_start(user, None::<String>).await {
-                    for _ in 0..4 {
-                        match r {
-                            K::Success => { ok = true; break; }
-                            K::InfoRequest { ref prompts, .. } => {
-                                let answers = vec![password.to_string(); prompts.len()];
-                                match h.authenticate_keyboard_interactive_respond(answers).await { Ok(n) => r = n, Err(_) => break }
-                            }
-                            K::Failure { .. } => break,
-                        }
-                    }
-                }
-            }
+            let ok = ssh_profiles::login(&mut h, user, password).await?;
             if !ok {
 return Err("Login failed: the head unit did not accept this root password. The app also tried the public NBT default (ts&SK412): this unit uses its own password - the one that came with its SSH unlock (NBT: HU Tool / FeatureInstaller; EntryNav2: the unlock service). Saved a wrong one? Delete password.txt next to the exe. No password? Do NBT Open SSH's steps 1-3 and leave the stick in: the app then uses the stick's SSH.".to_string());
             }
@@ -449,35 +360,7 @@ return Err("Login failed: the head unit did not accept this root password. The a
         self.run_t(cmd, stdin, check, 180)
     }
     pub(crate) fn run_t(&self, cmd: &str, stdin: &[u8], check: bool, secs: u64) -> R<(i32, Vec<u8>)> {
-        let (code, out, err) = self.rt.block_on(async {
-            tokio::time::timeout(Duration::from_secs(secs), async {
-                let link = |what: &str, e: russh::Error| format!("{LINK} ({what}: {e})");
-                let mut ch = self.h.channel_open_session().await.map_err(|e| link("open", e))?;
-                // an sshd started by an unlock tool may come with a bare PATH: the system's folders first
-                // the HU Tool stick's SSH on an F10 NBT has PATH=/usr/bin:/bin:/usr/sbin:/sbin and no `head`; the unit's
-                // own login adds /boot/bin and /opt/sys/bin (added last: the tools found first stay the same)
-                let cmd = format!("PATH=/bin:/usr/bin:/sbin:/usr/sbin:/proc/boot:$PATH:/boot/bin:/opt/sys/bin; export PATH; {cmd}");
-                ch.exec(true, cmd.as_str()).await.map_err(|e| link("exec", e))?;
-                if !stdin.is_empty() {
-                    ch.data(stdin).await.map_err(|e| link("send", e))?;
-                }
-                ch.eof().await.map_err(|e| link("eof", e))?;
-                let (mut out, mut err, mut code) = (Vec::new(), Vec::new(), None);
-                // done when the channel closes, not at the exit status: output can still follow it
-                while let Some(msg) = ch.wait().await {
-                    match msg {
-                        ChannelMsg::Data { ref data } => out.extend_from_slice(data),
-                        ChannelMsg::ExtendedData { ref data, .. } => err.extend_from_slice(data),
-                        ChannelMsg::ExitStatus { exit_status } => code = Some(exit_status),
-                        _ => {}
-                    }
-                }
-                let code = code.ok_or_else(|| format!("{LINK} (no exit status)"))?;
-                Ok::<_, String>((code as i32, out, err))
-            })
-            .await
-            .map_err(|_| format!("{LINK} (timeout: {cmd})"))?
-        })?;
+        let (code, out, err) = self.rt.block_on(ssh_profiles::exec(&self.h, cmd, stdin, secs))?;
         if check && code != 0 {
             let msg = String::from_utf8_lossy(if err.is_empty() { &out } else { &err }).into_owned();
             return Err(format!("Command failed ({code}): {cmd}\n{}", msg.trim()));
@@ -1800,9 +1683,7 @@ pub(crate) fn test_hook(name: &str) -> Option<String> {
     if cfg!(debug_assertions) { std::env::var(name).ok() } else { None }
 }
 
-pub(crate) fn sha256_hex(data: &[u8]) -> String {
-    Sha256::digest(data).iter().map(|b| format!("{b:02x}")).collect()
-}
+pub(crate) use unit_probe::sha256_hex;
 
 /// An official release this installer can put on a head unit: never changed, taken from this PC when it is here
 /// already (its sha256 is the release's: the release zip's packages folder has them all), otherwise downloaded.

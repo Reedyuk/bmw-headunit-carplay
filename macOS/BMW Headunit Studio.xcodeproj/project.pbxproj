@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2E93E83D29E789586C743C4B /* RealUnit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4322C4BF86E9D3F7A50D2640 /* RealUnit.swift */; };
 		3843E95D2B5B211E6B7DE380 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEA4801430A07876D8FD74C2 /* Catalog.swift */; };
 		3CE0E5253A6112304FF49350 /* Demo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7EDCE963D44C6843818881C /* Demo.swift */; };
 		48C6EC16D8A6B564B3C3683F /* Manual.swift in Sources */ = {isa = PBXBuildFile; fileRef = BABC6EC608C9C0AFD60142FC /* Manual.swift */; };
@@ -44,6 +45,7 @@
 		30EB3125342D05185BC3C8A0 /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Studio.swift; sourceTree = "<group>"; };
 		3B4A85F5FC08582B0C03A766 /* Flow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flow.swift; sourceTree = "<group>"; };
 		3CF7720D0164132B7AD5CC10 /* Offline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Offline.swift; sourceTree = "<group>"; };
+		4322C4BF86E9D3F7A50D2640 /* RealUnit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealUnit.swift; sourceTree = "<group>"; };
 		53072CB16F5AAFA4BF3AB3A1 /* Device.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Device.swift; sourceTree = "<group>"; };
 		9C7E0B7EE339CFBDB5C4CD8E /* DeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceView.swift; sourceTree = "<group>"; };
 		A7EDCE963D44C6843818881C /* Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Demo.swift; sourceTree = "<group>"; };
@@ -87,6 +89,7 @@
 				BABC6EC608C9C0AFD60142FC /* Manual.swift */,
 				3CF7720D0164132B7AD5CC10 /* Offline.swift */,
 				CA6874F46BEDF208D5F7F91E /* Outcomes.swift */,
+				4322C4BF86E9D3F7A50D2640 /* RealUnit.swift */,
 				DFD9E682BDD21D16C61B2F0B /* Report.swift */,
 				30EB3125342D05185BC3C8A0 /* Studio.swift */,
 				034900F78658E933C70D778C /* Suggestions.swift */,
@@ -223,6 +226,7 @@
 				48C6EC16D8A6B564B3C3683F /* Manual.swift in Sources */,
 				EB809F532D7B9EDC9CD7C008 /* Offline.swift in Sources */,
 				F383D8609494A3C65A2174FE /* Outcomes.swift in Sources */,
+				2E93E83D29E789586C743C4B /* RealUnit.swift in Sources */,
 				5F8A52503934404D503E6E63 /* Report.swift in Sources */,
 				606D463F0CAE3121EBD2D5E5 /* Studio.swift in Sources */,
 				E86E7544BB3B1E510E8B2F58 /* Suggestions.swift in Sources */,

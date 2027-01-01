@@ -1,0 +1,15 @@
+{
+  "probe": "echo S=$(uname -s); echo N=$(uname -n); test -d /opt/hmi/ID5 && echo EVO_ID5; test -d /net/hu-omap/fs/sda0/opt/hmi/ID5 && echo EVO_ID5; test -d /net/hu-omap && echo EVO_OMAP; ls -d /net/hu-intel* >/dev/null 2>&1 && echo NBT_INTEL",
+  "cases": [
+    { "name": "EVO ID5 on hu-omap", "output": "S=QNX\nN=hu-omap\nEVO_ID5\nEVO_OMAP\n", "expect": { "kind": "omap" } },
+    { "name": "EVO ID5 on hu-jacinto", "output": "S=QNX\nN=hu-jacinto\nEVO_ID5\nEVO_OMAP\n", "expect": { "kind": "jacinto" } },
+    { "name": "node with a domain suffix", "output": "S=QNX\nN=hu-omap.local\nEVO_ID5\n", "expect": { "kind": "omap" } },
+    { "name": "banner lines and padding do not matter", "output": "Welcome\n  S=QNX  \nN=hu-jacinto\n  EVO_ID5  \n", "expect": { "kind": "jacinto" } },
+    { "name": "not QNX", "output": "S=Linux\nN=raspberrypi\n", "expect": { "kind": "none" } },
+    { "name": "NBT with its Intel board", "output": "S=QNX\nN=hu-jacinto\nNBT_INTEL\n", "expect": { "kind": "none" } },
+    { "name": "EVO jacinto without iDrive 5 or 6", "output": "S=QNX\nN=hu-jacinto\nEVO_OMAP\n", "expect": { "kind": "error", "prefix": "NO_ID5" } },
+    { "name": "jacinto still starting", "output": "S=QNX\nN=hu-jacinto\n", "expect": { "kind": "error", "prefix": "NOT_YET" } },
+    { "name": "unknown board with an HMI folder", "output": "S=QNX\nN=hu-other\nEVO_ID5\n", "expect": { "kind": "error", "prefix": "ODD" } },
+    { "name": "unknown QNX board without one", "output": "S=QNX\nN=hu-other\n", "expect": { "kind": "none" } }
+  ]
+}

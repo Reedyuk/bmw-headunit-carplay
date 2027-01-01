@@ -7,4 +7,7 @@ publish = false
 [dependencies]
 nix = { version = "0.32", features = ["net"] }
 serde_json = "1"
+russh = { version = "0.66", features = ["aws-lc-rs", "key-rsa", "des", "dsa"] }
+sha2 = "0.10"
+tokio = { version = "1.54.2", features = ["rt", "net", "time"] }
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }

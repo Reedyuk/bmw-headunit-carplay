@@ -23,7 +23,7 @@ pub const PACKAGE: Package = Package {
     what: "Android Auto package (NBT EVO, NBT-AAD)",
 };
 const APP: &str = "/opt/aa";
-pub(crate) const PLUGIN: &str = "/opt/hmi/ID5/data/ro/Plugins/NbtAad";
+pub(crate) const PLUGIN: &str = crate::unit_probe::AA_PLUGIN;
 /// the upload folder on the writable partition (as CarPlay Advanced's installer uses it)
 const UPLOAD: &str = "/fs/sda1/opt/nbt-aad-upload";
 const BINS: [&str; 2] = ["nbt-aad", "kombi-player"];

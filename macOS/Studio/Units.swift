@@ -8,9 +8,11 @@ struct UnitAction: Identifiable, Equatable {
 }
 
 /// What the Device tab can do with the unit on the other end of the link.
-/// The base class is the real Mac app: no commands are ever sent.
+/// The base class sends nothing; `RealUnit` is the engine-backed one.
 @MainActor class UnitActions: ObservableObject {
     @Published var status: LinkStatus = .disconnected
+    @Published var password = ""
+    var takesPassword: Bool { false }
     var headline: String { DeviceActions.headline(for: status) }
     var progress: Double? { nil }
     var log: [String] { [] }
