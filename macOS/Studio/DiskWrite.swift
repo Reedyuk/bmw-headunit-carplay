@@ -52,7 +52,7 @@ extension Engine {
             }
             defer { try? FileManager.default.removeItem(at: request) }
             let quoted = { (s: String) in "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
-            let shell = "\(quoted(executable.path)) \(action) < \(quoted(request.path))"
+            let shell = "\(quoted(executable.path)) \(action) < \(quoted(request.path)) 2>/dev/null"
             let script = "do shell script \"" + shell.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\" with administrator privileges"
             let process = Process()
             let output = Pipe()

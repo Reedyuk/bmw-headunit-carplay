@@ -87,8 +87,9 @@ pub(crate) fn target(d: &dyn Disks, disk: &str, confirm: &str, smallest: u64) ->
     if flag("SystemImage") == Some(true) {
         return refuse("is a disk image");
     }
-    let running = parse(&d.diskutil(&["info", "-plist", "/"])?).map(|r| r["ParentWholeDisk"].as_str().map(String::from)).unwrap_or(None);
-    if running.as_deref() == Some(disk) {
+    let running = parse(&d.diskutil(&["info", "-plist", "/"])?).and_then(|r| r["ParentWholeDisk"].as_str().map(String::from));
+    let Some(running) = running else { return refuse("cannot be checked against the disk macOS runs from") };
+    if running == disk {
         return refuse("holds macOS itself");
     }
     if bytes < smallest {
