@@ -8,7 +8,14 @@ mod ssh_profiles;
 #[path = "../../../src/evo_ops.rs"]
 #[allow(dead_code)]
 mod evo_ops;
+#[path = "../../../src/radxa_card.rs"]
+#[allow(dead_code)]
+mod radxa_card;
+#[path = "../../../src/radxa_diag.rs"]
+#[allow(dead_code)]
+mod radxa_diag;
 mod media;
+mod radxa;
 mod nbt;
 mod unit;
 #[cfg(test)]
@@ -59,7 +66,7 @@ fn link(name: &str) -> io::Result<Value> {
 /// Input arrives on stdin only, so no argument ever carries a secret or a path.
 fn main() {
     let action = std::env::args().nth(1);
-    if !matches!(action.as_deref(), Some("inspect" | "link" | "unit" | "media")) {
+    if !matches!(action.as_deref(), Some("inspect" | "link" | "unit" | "media" | "radxa" | "radxa-card")) {
         std::process::exit(2);
     }
     let mut data = Vec::new();
@@ -69,6 +76,12 @@ fn main() {
     let result = match action.as_deref() {
         Some("inspect") => inspect(data).map_err(|_| 3),
         Some("media") => std::str::from_utf8(&data).map_err(|_| 3).and_then(|xml| media::list(xml).map_err(|_| 3)),
+        Some("radxa-card") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| radxa::card(&r)),
+        Some("radxa") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| match radxa::board(&r) {
+            Ok(v) => Ok(json!({"ok": true, "result": v})),
+            Err((3, _)) => Err(3),
+            Err((_, message)) => Ok(json!({"ok": false, "error": message})),
+        }),
         Some("unit") => serde_json::from_slice::<Value>(&data).map_err(|_| 3).and_then(|r| match unit::run(&r) {
             Ok(v) => Ok(json!({"ok": true, "result": v})),
             Err((3, _)) => Err(3),

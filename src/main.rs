@@ -27,6 +27,8 @@ mod ssh_profiles;
 use ssh_profiles::{ssh_config, Client, SSH_PROFILES};
 mod privacy;
 mod radxa;
+mod radxa_card;
+mod radxa_diag;
 mod sdcard;
 mod sshopen;
 mod wifi;

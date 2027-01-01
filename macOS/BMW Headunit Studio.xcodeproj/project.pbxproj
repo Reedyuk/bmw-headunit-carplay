@@ -14,9 +14,11 @@
 		5F8A52503934404D503E6E63 /* Report.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFD9E682BDD21D16C61B2F0B /* Report.swift */; };
 		606D463F0CAE3121EBD2D5E5 /* Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30EB3125342D05185BC3C8A0 /* Studio.swift */; };
 		73B0BAF43154417AE6368CDE /* Flow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B4A85F5FC08582B0C03A766 /* Flow.swift */; };
+		7F4C49B77B983417A358EE38 /* RadxaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2D5CD6D174CF646D7984D80 /* RadxaView.swift */; };
 		80BC714C13EEF40E2E02BF67 /* History.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C8AA7C508A58BAA9DC4273D /* History.swift */; };
 		8682E48478BC3438E47FD7ED /* Units.swift in Sources */ = {isa = PBXBuildFile; fileRef = 163D4BC42CD7E74DAE96CCC1 /* Units.swift */; };
 		87F125191405E62F929E9396 /* Link.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5680D2DF7721C8C8032DB72 /* Link.swift */; };
+		A774FB42F86C27AB35EFC6DF /* Radxa.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26EF08F00E09498D030E2D5C /* Radxa.swift */; };
 		BD5F3F0831EFF099BF17A154 /* Transport.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB9A7EAB9ABEE70074285684 /* Transport.swift */; };
 		BDDB0C3E39918DFE128035F1 /* CatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16213AEC3A294CF44D2FB8FD /* CatalogView.swift */; };
 		DBA6A4DD4BCE81F588EEF387 /* Device.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53072CB16F5AAFA4BF3AB3A1 /* Device.swift */; };
@@ -42,6 +44,7 @@
 		161B2A2BBCEA6A6DDDAAA844 /* StudioUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StudioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		16213AEC3A294CF44D2FB8FD /* CatalogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogView.swift; sourceTree = "<group>"; };
 		163D4BC42CD7E74DAE96CCC1 /* Units.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Units.swift; sourceTree = "<group>"; };
+		26EF08F00E09498D030E2D5C /* Radxa.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Radxa.swift; sourceTree = "<group>"; };
 		2C8AA7C508A58BAA9DC4273D /* History.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
 		30EB3125342D05185BC3C8A0 /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Studio.swift; sourceTree = "<group>"; };
 		3B4A85F5FC08582B0C03A766 /* Flow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flow.swift; sourceTree = "<group>"; };
@@ -57,6 +60,7 @@
 		CB9A7EAB9ABEE70074285684 /* Transport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transport.swift; sourceTree = "<group>"; };
 		DEA4801430A07876D8FD74C2 /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
 		DFD9E682BDD21D16C61B2F0B /* Report.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Report.swift; sourceTree = "<group>"; };
+		F2D5CD6D174CF646D7984D80 /* RadxaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadxaView.swift; sourceTree = "<group>"; };
 		F5680D2DF7721C8C8032DB72 /* Link.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Link.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -92,6 +96,8 @@
 				694058F85B9EC034C92BFF6C /* Media.swift */,
 				3CF7720D0164132B7AD5CC10 /* Offline.swift */,
 				CA6874F46BEDF208D5F7F91E /* Outcomes.swift */,
+				26EF08F00E09498D030E2D5C /* Radxa.swift */,
+				F2D5CD6D174CF646D7984D80 /* RadxaView.swift */,
 				4322C4BF86E9D3F7A50D2640 /* RealUnit.swift */,
 				DFD9E682BDD21D16C61B2F0B /* Report.swift */,
 				30EB3125342D05185BC3C8A0 /* Studio.swift */,
@@ -230,6 +236,8 @@
 				F85A57EE66467A282A846A26 /* Media.swift in Sources */,
 				EB809F532D7B9EDC9CD7C008 /* Offline.swift in Sources */,
 				F383D8609494A3C65A2174FE /* Outcomes.swift in Sources */,
+				A774FB42F86C27AB35EFC6DF /* Radxa.swift in Sources */,
+				7F4C49B77B983417A358EE38 /* RadxaView.swift in Sources */,
 				2E93E83D29E789586C743C4B /* RealUnit.swift in Sources */,
 				5F8A52503934404D503E6E63 /* Report.swift in Sources */,
 				606D463F0CAE3121EBD2D5E5 /* Studio.swift in Sources */,

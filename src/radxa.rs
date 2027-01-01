@@ -4,6 +4,8 @@
 //                finishes by itself and restarts as the car's CarPlay Wi-Fi
 //   radxa-check  read-only status (home Wi-Fi, laptop USB at 10.42.0.1, or the car Wi-Fi)
 // Scripts: the package's radxa/ scripts (GPL-3.0, their own headers kept) unchanged + radxa/nbt-light.sh (ours).
+use crate::radxa_card::{BEGIN, END};
+use crate::radxa_diag::{bluetooth_name, shq, sudo, todo as board_todo, NAME, SCRIPT};
 use crate::{Nbt, Opts, R};
 use std::io::Read;
 use std::net::{TcpStream, ToSocketAddrs, UdpSocket};
@@ -11,7 +13,6 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 const DIR: &str = "/home/rock/nbt";
-const NAME: &str = "BMW-CarPlay";
 /// the one image the bridge was tried with; Radxa's older ones (kernel 5.10) cannot be a USB network card for the NBT
 pub const IMAGE: &str = "https://github.com/radxa-build/radxa-zero3/releases/download/rsdk-b1/radxa-zero3_bookworm_kde_b1.output_512.img.xz";
 const FILES: [(&str, &[u8]); 8] = [
@@ -24,13 +25,6 @@ const FILES: [(&str, &[u8]); 8] = [
     ("nbt-bridge.service", include_bytes!("../radxa/nbt-bridge.service")),
     ("nbt-light.sh", include_bytes!("../radxa/nbt-light.sh")),
 ];
-const BEGIN: &str = "# nbt-aa begin";
-const END: &str = "# nbt-aa end";
-
-/// single-quote for sh
-fn shq(s: &str) -> String {
-    format!("'{}'", s.replace('\'', "'\\''"))
-}
 
 /// rsetup splits first-boot lines on spaces and has no quoting: refuse what it would cut
 pub(crate) fn wifi_ok(ssid: &str, pass: &str) -> R<()> {
@@ -184,10 +178,6 @@ fn connect(o: &Opts) -> R<(Nbt, String)> {
     })
 }
 
-fn sudo(pw: &str, cmd: &str) -> String {
-    format!("printf '%s\\n' {} | sudo -S -p '' sh -c {}", shq(pw), shq(cmd))
-}
-
 fn setup(o: &Opts) -> R<()> {
     let (r, host) = connect(o)?;
     let pw = radxa_password();
@@ -246,54 +236,17 @@ fn setup(o: &Opts) -> R<()> {
 fn check(o: &Opts) -> R<()> {
     let (r, host) = connect(o)?;
     let pw = radxa_password();
-    let script = "echo '== board'; tr -d '\\000' < /proc/device-tree/model 2>/dev/null; echo; uptime -p 2>/dev/null; \
-        echo '== services'; for s in nbt-gadget nbt-bridge bluetooth avahi-daemon NetworkManager; do printf '%-14s %s\\n' $s $(systemctl is-active $s 2>/dev/null); done; \
-        echo '== car Wi-Fi'; (grep -E '^(SSID|PSK|CHANNEL)=' /etc/nbt-bridge.conf 2>/dev/null || echo 'not set up') | sed 's/^PSK=.*/PSK=(set, not shown)/'; nmcli -t -f DEVICE,STATE,CONNECTION device 2>/dev/null; \
-        echo '== USB to the NBT'; cat /sys/class/udc/*/state 2>/dev/null || echo none; \
-        echo '== Bluetooth'; timeout 5 bluetoothctl show 2>/dev/null | grep -E 'Name|Powered|Discoverable|Pairable'; timeout 5 bluetoothctl devices Paired 2>/dev/null; \
-        echo '== temperature'; awk '{printf \"%.0f C\\n\", $1/1000}' /sys/class/thermal/thermal_zone0/temp 2>/dev/null; \
-        echo '== boot'; systemd-analyze 2>/dev/null | head -n 1; systemctl get-default 2>/dev/null; \
-        echo '== setup log'; tail -n 4 /home/rock/nbt/setup.log 2>/dev/null; \
-        echo '== bridge log'; journalctl -b -u nbt-bridge -n 10 --no-pager 2>/dev/null";
-    let out = r.read(&sudo(&pw, script))?;
+    let out = r.read(&sudo(&pw, SCRIPT))?;
     println!("Radxa at {host}\n{out}");
-    let active = |s: &str| out.lines().any(|l| l.starts_with(s) && l.trim_end().ends_with(" active"));
-    let mut todo = Vec::new();
-    if !out.contains("SSID=") {
-        todo.push("not set up yet: click Set up Radxa".to_string());
-    }
-    for s in ["nbt-gadget", "nbt-bridge", "bluetooth", "avahi-daemon", "NetworkManager"] {
-        if out.contains("SSID=") && !active(s) {
-            todo.push(format!("{s} is not running: take the Radxa's power off, on again, wait 1 minute, click Check Radxa; still the same: click Set up Radxa again"));
-        }
-    }
-    if out.contains("SSID=") && out.contains("== USB to the NBT\nnot attached") {
-        todo.push("not plugged into the NBT (or the NBT is off): use the Radxa's OTG port".into());
-    }
-    for t in check_todo(&out) {
-        todo.push(t);
-    }
+    let todo = board_todo(&out);
     // the name the iPhone lists: what Bluetooth itself says (the host name or main.conf's), not a guess
-    let bt = out.lines().find_map(|l| l.trim().strip_prefix("Name: ")).map(str::trim).filter(|n| !n.is_empty()).unwrap_or(NAME);
+    let bt = bluetooth_name(&out);
     if todo.is_empty() {
         println!("All good: plugged into the NBT, pair the iPhone with \"{bt}\" once (Settings > Bluetooth) and CarPlay starts by itself.");
     } else {
         println!("To do:\n{}", todo.iter().map(|t| format!("  - {t}")).collect::<Vec<_>>().join("\n"));
     }
     Ok(())
-}
-
-/// what else a check shows to do: a setup that ended with an error, a board running hot
-fn check_todo(out: &str) -> Vec<String> {
-    let mut v = Vec::new();
-    if let Some(code) = out.lines().filter_map(|l| l.trim().strip_prefix("EXIT ")).last().filter(|c| c.trim() != "0") {
-        v.push(format!("the last Set up Radxa ended with error {code} (setup log above): put the Radxa on the home Wi-Fi and click Set up Radxa again"));
-    }
-    let temp = out.lines().skip_while(|l| *l != "== temperature").nth(1).and_then(|l| l.strip_suffix(" C")?.trim().parse::<i32>().ok());
-    if let Some(t) = temp.filter(|t| *t >= 80) {
-        v.push(format!("it runs hot ({t} C): give it air (not in a closed pocket or in the sun); it slows down or stops when too hot"));
-    }
-    v
 }
 
 pub fn run(o: &Opts) -> R<()> {
@@ -330,20 +283,5 @@ mod tests {
         assert!(wifi_ok("Home", "with space1").is_err());
         assert!(wifi_ok("Home", "short").is_err());
         assert!(wifi_ok("", "secret123").is_err());
-    }
-
-    #[test]
-    fn check_finds_failed_setup_and_heat() {
-        let ok = "== temperature\n47 C\n== setup log\nnbt-setup: done.\nEXIT 0\n";
-        assert!(check_todo(ok).is_empty());
-        let bad = "== temperature\n85 C\n== setup log\nnbt-setup: missing: dnsmasq\nEXIT 1\n";
-        let t = check_todo(bad);
-        assert!(t.len() == 2 && t[0].contains("error 1") && t[1].contains("85 C"));
-        assert!(check_todo("== temperature\n\n").is_empty()); // no sensor: nothing said
-    }
-
-    #[test]
-    fn shell_quote() {
-        assert_eq!(shq("a'b"), "'a'\\''b'");
     }
 }

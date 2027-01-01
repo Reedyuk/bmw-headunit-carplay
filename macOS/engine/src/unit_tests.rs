@@ -5,6 +5,7 @@ use crate::nbt::Nbt;
 use crate::unit_probe::{classify, PROBE};
 use russh::server::{self, Auth, Msg, Server as _, Session};
 use russh::{Channel, ChannelId};
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::Write;
 use std::sync::{Arc, Mutex};
@@ -21,6 +22,7 @@ struct Script {
     uninstall: (u32, String),
     install: (u32, String),
     restart: u32,
+    radxa: String,
     files: HashMap<String, Vec<u8>>,
     log: Vec<String>,
 }
@@ -46,6 +48,9 @@ fn answer(s: &mut Script, cmd: &str, stdin: &[u8]) -> (u32, Vec<u8>) {
     let cmd = cmd.split_once("export PATH; ").map_or(cmd, |(_, c)| c).to_string();
     s.log.push(cmd.clone());
     let text = |t: &str| (0, t.as_bytes().to_vec());
+    if cmd.contains("== board") {
+        return text(&s.radxa.clone());
+    }
     if cmd == PROBE {
         return text(&s.probe.clone());
     }
@@ -332,4 +337,79 @@ fn a_unit_without_carplay_software_is_refused_before_anything_is_written() {
     assert!(s.files.keys().all(|p| !p.starts_with(STAGE)) && s.log.iter().all(|c| !c.contains("cat >") && !c.contains("mkdir") && !c.contains(SCRIPT)));
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
     std::fs::remove_dir_all(dir).ok();
+}
+
+const HEALTHY: &str = "== board\nRadxa ZERO 3W\nup 2 hours\n== services\nnbt-gadget     active\nnbt-bridge     active\nbluetooth      active\navahi-daemon   active\nNetworkManager active\n== car Wi-Fi\nSSID=NBT-CarPlay\nPSK=(set, not shown)\nCHANNEL=36\n== USB to the NBT\nconfigured\n== Bluetooth\n\tName: BMW NBT\n== temperature\n48 C\n== setup log\nEXIT 0\n";
+
+fn board(port: u16) -> Value {
+    crate::radxa::board(&json!({"host": "127.0.0.1", "port": port, "password": PASSWORD})).unwrap()
+}
+
+#[test]
+fn a_reachable_healthy_board_reports_all_good() {
+    let (port, _, _rt) = serve(Script { radxa: HEALTHY.into(), ..Default::default() });
+    let r = board(port);
+    assert_eq!((r["healthy"].clone(), r["model"].clone(), r["ssid"].clone(), r["bluetoothName"].clone()), (json!(true), json!("Radxa ZERO 3W"), json!("NBT-CarPlay"), json!("BMW NBT")));
+    assert!(r["services"].as_array().unwrap().iter().all(|s| s["active"] == true));
+}
+
+#[test]
+fn an_unhealthy_bridge_lists_what_to_do() {
+    let out = HEALTHY.replace("nbt-bridge     active", "nbt-bridge     failed").replace("48 C", "86 C");
+    let (port, _, _rt) = serve(Script { radxa: out, ..Default::default() });
+    let r = board(port);
+    assert_eq!(r["healthy"], false);
+    let todo = r["todo"].to_string();
+    assert!(todo.contains("nbt-bridge is not running") && todo.contains("runs hot"), "{todo}");
+}
+
+#[test]
+fn a_board_that_was_never_set_up_says_so() {
+    let out = "== board\nRadxa ZERO 3W\n== services\n== car Wi-Fi\nnot set up\n== USB to the NBT\nnone\n";
+    let (port, _, _rt) = serve(Script { radxa: out.into(), ..Default::default() });
+    let r = board(port);
+    assert_eq!((r["setUp"].clone(), r["healthy"].clone()), (json!(false), json!(false)));
+}
+
+#[test]
+fn diagnostics_send_one_reading_script_and_change_nothing() {
+    let (port, shared, _rt) = serve(Script { radxa: HEALTHY.into(), ..Default::default() });
+    board(port);
+    let s = shared.lock().unwrap();
+    assert_eq!(s.log.len(), 1, "{:?}", s.log);
+    for verb in ["cat >", "mkdir", "rm ", "reboot", "systemctl start", "systemctl restart", "systemctl stop", "apt", "tee ", "mv ", "chmod"] {
+        assert!(!crate::radxa_diag::SCRIPT.contains(verb), "{verb}");
+    }
+    assert_eq!(s.log[0], crate::radxa_diag::sudo(PASSWORD, crate::radxa_diag::SCRIPT));
+}
+
+#[test]
+fn the_login_password_never_reaches_the_result() {
+    let out = format!("{HEALTHY}bridge log: login with {PASSWORD}\n");
+    let (port, _, _rt) = serve(Script { radxa: out, ..Default::default() });
+    let r = board(port).to_string();
+    assert!(!r.contains(PASSWORD) && r.contains("(hidden)"));
+}
+
+#[test]
+fn an_absent_board_and_a_wrong_password_are_reported_without_a_result() {
+    let closed = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
+    let err = crate::radxa::board(&json!({"host": "127.0.0.1", "port": closed, "password": "x"})).err().unwrap();
+    assert!(err.1.contains("No connection"), "{}", err.1);
+    let (port, _, _rt) = serve(Script { radxa: HEALTHY.into(), ..Default::default() });
+    let err = crate::radxa::board(&json!({"host": "127.0.0.1", "port": port, "password": "wrong"})).err().unwrap();
+    assert!(err.1.starts_with("Login failed"), "{}", err.1);
+    assert_eq!(crate::radxa::board(&json!({})).err().unwrap().0, 3);
+}
+
+#[test]
+fn a_prepared_card_is_read_without_its_secrets() {
+    let ready = "no_fail\n# nbt-aa begin\nupdate_hostname BMW-CarPlay\nenable_service ssh\nconnect_wi-fi Home hunter2hunter2\n# nbt-aa end\nremove_packages x\n";
+    let r = crate::radxa::card(&json!({"text": ready})).unwrap();
+    assert_eq!((r["state"].clone(), r["ssid"].clone(), r["passwordSet"].clone()), (json!("ready"), json!("Home"), json!(true)));
+    assert!(!r.to_string().contains("hunter2"));
+    assert_eq!(crate::radxa::card(&json!({"text": "no_fail\nremove_packages x\n"})).unwrap()["state"], "blank");
+    assert_eq!(crate::radxa::card(&json!({"text": "hello\n"})).unwrap()["state"], "incompatible");
+    assert_eq!(crate::radxa::card(&json!({"text": null})).unwrap()["state"], "missing");
+    assert_eq!(crate::radxa::card(&json!({})).err(), Some(3));
 }

@@ -26,12 +26,14 @@ struct Root: View {
     @StateObject private var link: WiredLink
     @StateObject private var unit: UnitActions
     @StateObject private var media: MediaList
+    @StateObject private var radxa: RadxaCheck
 
     init() {
         let scripted = ProcessInfo.processInfo.arguments.contains("--scripted-unit")
         let wired = WiredLink(transport: scripted ? ScriptedTransport() : WiredTransport())
         _link = StateObject(wrappedValue: wired)
         _media = StateObject(wrappedValue: MediaList(source: scripted ? ScriptedMedia() : DiskutilMedia()))
+        _radxa = StateObject(wrappedValue: RadxaCheck(source: scripted ? ScriptedRadxa() : EngineRadxa()))
         _unit = StateObject(wrappedValue: scripted ? ScriptedUnit() : RealUnit { [unowned wired] in
             wired.address.map { ("\($0)", Int(wired.port?.rawValue ?? 22)) }
         })
@@ -41,6 +43,7 @@ struct Root: View {
         TabView {
             Manual(link: link).tabItem { Text("Diagnostics") }
             DeviceView(link: link, unit: unit, media: media).tabItem { Text("Device") }
+            RadxaView(radxa: radxa, media: media).tabItem { Text("Radxa") }
             CatalogView().tabItem { Text("Units") }
             PackagesView().tabItem { Text("Packages") }
             AboutView().tabItem { Text("About") }

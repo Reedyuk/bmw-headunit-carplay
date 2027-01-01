@@ -174,4 +174,20 @@ extension Flow {
             || app.staticTexts.containing(NSPredicate(format: "value CONTAINS 'disk4'")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Erase"].exists || app.buttons["Format"].exists)
     }
+
+    @MainActor func testDeviceTabChecksRadxaBoardAndCardReadOnly() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--scripted-unit"]
+        app.launch()
+        app.descendants(matching: .any)["Radxa"].firstMatch.click()
+        app.buttons["Check Radxa"].click()
+        XCTAssertTrue(app.staticTexts["Enter the board's address first"].waitForExistence(timeout: 5))
+        let host = app.textFields["radxaHost"]
+        host.click()
+        host.typeText("192.168.1.50")
+        app.buttons["Check Radxa"].click()
+        XCTAssertTrue(app.staticTexts["Radxa ZERO 3W at 192.168.1.50"].waitForExistence(timeout: 10))
+        app.buttons["Check prepared card"].click()
+        XCTAssertTrue(app.staticTexts["Ready: first boot joins \"Home\" with a password."].waitForExistence(timeout: 10))
+    }
 }

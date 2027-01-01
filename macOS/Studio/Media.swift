@@ -55,16 +55,16 @@ struct ScriptedMedia: MediaSource {
 
     init(source: MediaSource) { self.source = source }
 
-    func refresh() {
+    func refresh() { Task { await reload() } }
+
+    func reload() async {
         message = "Looking for removable media…"
-        Task {
-            do {
-                disks = try await source.disks()
-                message = disks.isEmpty ? "No removable media attached" : "\(disks.count) removable disk(s). This app only lists them and never writes to one."
-            } catch {
-                disks = []
-                message = "Could not read the disk list"
-            }
+        do {
+            disks = try await source.disks()
+            message = disks.isEmpty ? "No removable media attached" : "\(disks.count) removable disk(s). This app only lists them and never writes to one."
+        } catch {
+            disks = []
+            message = "Could not read the disk list"
         }
     }
 }
