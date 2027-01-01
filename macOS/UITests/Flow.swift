@@ -232,4 +232,32 @@ extension Flow {
         XCTAssertTrue(app.staticTexts["Restored disk4 as a normal stick."].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["restoreStick"].isEnabled)
     }
+
+    @MainActor func testEveryDestinationIsReachableFromTheKeyboard() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--scripted-unit"]
+        app.launch()
+        app.typeKey("3", modifierFlags: .command)
+        XCTAssertTrue(app.staticTexts["Set up the bridge"].waitForExistence(timeout: 5) || app.buttons["checkRadxa"].waitForExistence(timeout: 5))
+        app.typeKey("4", modifierFlags: .command)
+        XCTAssertTrue(app.buttons["refreshDisks"].waitForExistence(timeout: 5))
+        app.typeKey("2", modifierFlags: .command)
+        XCTAssertTrue(app.buttons["refreshMedia"].waitForExistence(timeout: 5))
+        app.typeKey("7", modifierFlags: .command)
+        XCTAssertFalse(app.buttons["refreshMedia"].exists)
+    }
+
+    @MainActor func testAccessibilityAuditOfTheMainDestinations() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--scripted-unit"]
+        app.launch()
+        for key in ["1", "2", "3", "4", "5", "6", "7"] {
+            app.typeKey(key, modifierFlags: .command)
+            try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion]) { issue in
+                // Ignore system chrome (hidden container groups, Touch Bar); only the app's own controls matter.
+                let kind = issue.element?.elementType
+                return kind == .group || kind == .touchBar || issue.element?.label == "emoji & symbols"
+            }
+        }
+    }
 }

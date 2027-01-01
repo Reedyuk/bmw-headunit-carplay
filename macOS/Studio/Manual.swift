@@ -66,7 +66,7 @@ struct Manual: View {
                     if !matches.isEmpty {
                         HStack {
                             ForEach(matches, id: \.self) { match in
-                                Button(match) { target = match; suggested = true }
+                                Button(match) { target = match; suggested = true }.accessibilityLabel("Use suggested address \(match)")
                             }
                         }
                     }

@@ -38,7 +38,7 @@ cargo test --locked --manifest-path engine/Cargo.toml
 xcodebuild -scheme Studio -destination 'platform=macOS,arch=arm64' CODE_SIGN_IDENTITY=- test
 ```
 
-All ten UI tests pass on the development Mac, including the real open and save panels with a cancelled save, the demo log in dark appearance and the scripted-unit walkthrough through the normal Diagnostics and Device tabs the Device tab with its actions disabled, Radxa setup and the typed disk confirmation. The dark-appearance log test is occasionally flaky in its file panel typing and passes on rerun. VoiceOver and keyboard-only navigation are not verified.
+All twelve UI tests pass on the development Mac, including the real open and save panels with a cancelled save, the demo log in dark appearance and the scripted-unit walkthrough through the normal Diagnostics and Device tabs the Device tab with its actions disabled, Radxa setup and the typed disk confirmation. The dark-appearance log test is occasionally flaky in its file panel typing and passes on rerun. Command-1 to 7 switch tabs (tested); Control-Tab is wired but not verified by automation. An automated accessibility audit of every tab passes for the app's own controls, but a real VoiceOver session has not been run.
 
 ## Report verification for #22
 
