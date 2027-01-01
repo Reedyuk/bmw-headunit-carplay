@@ -35,6 +35,7 @@ struct DisksView: View {
                 TextField("Home Wi-Fi name", text: $write.ssid).accessibilityIdentifier("cardSsid")
                 SecureField("Home Wi-Fi password", text: $write.password).accessibilityIdentifier("cardPassword")
                 Button("Write Radxa card") { write.makeCard { await media.reload() } }.disabled(!write.canMakeCard).accessibilityIdentifier("writeCard")
+                if write.writingCard { Button("Cancel writing") { write.cancel() }.accessibilityIdentifier("cancelWrite") }
             }
             Section { Text(write.message).accessibilityIdentifier("writeMessage") }
         }.formStyle(.grouped)

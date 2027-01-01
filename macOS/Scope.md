@@ -27,7 +27,7 @@ The Radxa tab reads a Radxa bridge board over SSH (`radxa`, one fixed read-only 
 The Units tab marks every external tool unavailable and launches nothing, so there is no handoff to cancel. An incompatible or missing external tool is therefore not reachable. ID6 Apps is marked ID6 only in text. It is not gated by detected unit generation. mgu Store setup and removal are separated from in-car app management. The seven MGU store groups are labelled in-car offerings and never Mac installs. The five access entries have a per-family prerequisite table. New access methods stay out of scope per #1.
 
 ## #30 Emergency media
-Emergency media guidance itself creates nothing. The Disks tab can write media: cancelling before a write starts (an empty typed confirmation) changes nothing, but a write that has started cannot be cancelled.
+Emergency media guidance itself creates nothing. The Disks tab can write media: an empty typed confirmation changes nothing, and "Cancel writing" stops a Radxa card write at the next block through a cancel file the engine polls, leaving an unfinished card that is reported as such. Restoring a stick cannot be cancelled once started.
 
 ## #31, #32, #37, #38 Repair outcomes and store status
 `Outcomes` models controller fixtures (affected, unaffected, inconclusive), online services (unsupported, pending repair, verified restore, uncertain), legacy wireless cleanup (legacy only, current only, mixed, ambiguous, never removing the current bundle) and mgu Store status (an unavailable check is not shown as missing). Separate bench evidence is required before any repair or undo is claimed.

@@ -8,7 +8,8 @@ protocol DiskWriter {
     /// A normal FAT32 stick again.
     func restore(disk: String, confirm: String) async throws -> String
     /// Radxa OS onto a card, with the home Wi-Fi in its first-boot file.
-    func makeCard(disk: String, confirm: String, image: URL, ssid: String, password: String) async throws -> String
+    /// Writing stops at the next block once a file appears at `cancel`.
+    func makeCard(disk: String, confirm: String, image: URL, ssid: String, password: String, cancel: URL) async throws -> String
 }
 
 struct EngineDiskWriter: DiskWriter {
@@ -24,8 +25,8 @@ struct EngineDiskWriter: DiskWriter {
         return "Restored \(done.restored ?? disk) as a normal stick."
     }
 
-    func makeCard(disk: String, confirm: String, image: URL, ssid: String, password: String) async throws -> String {
-        let body = ["disk": disk, "confirm": confirm, "image": image.path, "ssid": ssid, "password": password]
+    func makeCard(disk: String, confirm: String, image: URL, ssid: String, password: String, cancel: URL) async throws -> String {
+        let body = ["disk": disk, "confirm": confirm, "image": image.path, "ssid": ssid, "password": password, "cancel": cancel.path]
         let done = try await call("radxa-make", body, elevated: true)
         return "Radxa card written and checked on \(done.written ?? disk). Eject it and put it in the board."
     }
@@ -79,8 +80,14 @@ extension Engine {
 struct ScriptedDiskWriter: DiskWriter {
     func restore(disk: String, confirm: String) async throws -> String { "Restored \(disk) as a normal stick." }
 
-    func makeCard(disk: String, confirm: String, image: URL, ssid: String, password: String) async throws -> String {
-        "Radxa card written and checked on \(disk). Eject it and put it in the board."
+    func makeCard(disk: String, confirm: String, image: URL, ssid: String, password: String, cancel: URL) async throws -> String {
+        for _ in 0..<20 {
+            if FileManager.default.fileExists(atPath: cancel.path) {
+                throw DiskWriteError(message: "Cancelled part-way. \(disk) holds an unfinished card and will not start. Write it again, or restore it as a stick.")
+            }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        return "Radxa card written and checked on \(disk). Eject it and put it in the board."
     }
 }
 
@@ -91,6 +98,9 @@ struct ScriptedDiskWriter: DiskWriter {
     @Published var password = ""
     @Published var image: URL?
     @Published private(set) var busy = false
+    @Published private(set) var writingCard = false
+    private var cancelFile: URL?
+    private var cancelRequested = false
     @Published private(set) var message = "Nothing written"
     private let writer: DiskWriter
 
@@ -109,19 +119,38 @@ struct ScriptedDiskWriter: DiskWriter {
 
     func makeCard(then reload: @escaping () async -> Void) {
         guard canMakeCard, let image else { message = "Choose the image, enter the Wi-Fi name and confirm the disk first"; return }
+        let cancel = FileManager.default.temporaryDirectory.appendingPathComponent("studio-cancel-\(UUID().uuidString)")
+        cancelFile = cancel
+        writingCard = true
         run("Writing \(selected)… this takes several minutes", reload) { [self] in
-            try await writer.makeCard(disk: selected, confirm: confirm, image: image, ssid: ssid, password: password)
+            try await writer.makeCard(disk: selected, confirm: confirm, image: image, ssid: ssid, password: password, cancel: cancel)
         }
+    }
+
+    /// Asks the engine to stop at the next block. The card is then reported as unfinished.
+    func cancel() {
+        guard writingCard, let cancelFile else { return }
+        FileManager.default.createFile(atPath: cancelFile.path, contents: nil)
+        cancelRequested = true
+        message = "Cancelling… if the image is still being written the card is left unfinished"
     }
 
     private func run(_ start: String, _ reload: @escaping () async -> Void, _ work: @escaping () async throws -> String) {
         busy = true
         message = start
         Task {
-            do { message = try await work() }
+            do {
+                let done = try await work()
+                // the engine looks for a cancel only while the image is being written; the check phase runs to the end
+                message = cancelRequested ? "Cancel came too late, so the write finished. " + done : done
+            }
             catch let error as DiskWriteError { message = error.message }
             catch { message = "The write failed. Take the disk out, put it in again and check it before using it." }
             confirm = ""
+            if let cancelFile { try? FileManager.default.removeItem(at: cancelFile) }
+            cancelFile = nil
+            cancelRequested = false
+            writingCard = false
             busy = false
             await reload()
         }
