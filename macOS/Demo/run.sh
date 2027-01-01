@@ -1,0 +1,27 @@
+#!/bin/sh
+# Builds the Mac app, zips the synthetic demo log and launches the app.
+# Usage: sh Demo/run.sh [--no-launch]
+set -eu
+cd "$(dirname "$0")/.."
+
+out=/tmp/bmw-studio-demo
+mkdir -p "$out"
+rm -f "$out/demo-nbt-log.zip"
+(cd Demo/nbt-log && zip -q -X "$out/demo-nbt-log.zip" ./*)
+
+xcodebuild -scheme Studio -destination 'platform=macOS,arch=arm64' \
+  CODE_SIGN_IDENTITY=- -derivedDataPath "$out/build" build -quiet
+
+app=$(find "$out/build/Build/Products" -name 'BMW Headunit Studio.app' -maxdepth 3 | head -1)
+echo "Demo log: $out/demo-nbt-log.zip"
+echo "App:      $app"
+[ "${1:-}" = "--no-launch" ] || open "$app"
+cat <<EOF
+
+In the app: Diagnostics > Open log… > press Cmd-Shift-G, paste
+  $out/demo-nbt-log.zip
+then Preview imported report. Expected findings include
+  Root volume • 524288 KiB available
+  USB control transfer errors • 3
+  iDrive • Controller link reported up
+EOF

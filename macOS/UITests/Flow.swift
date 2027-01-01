@@ -82,3 +82,33 @@ extension Flow {
         XCTAssertEqual(saved, expected)
     }
 }
+
+extension Flow {
+    @MainActor func testDemoLogInDarkAppearance() throws {
+        continueAfterFailure = false
+        let demo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Demo/nbt-log")
+        let zip = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".zip")
+        let tool = Process()
+        tool.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
+        tool.currentDirectoryURL = demo
+        tool.arguments = ["-q", "-X", zip.path, "overview.txt", "slog.txt", "knob.log", "status.txt", "capture-1.log"]
+        try tool.run()
+        tool.waitUntilExit()
+        defer { try? FileManager.default.removeItem(at: zip) }
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleInterfaceStyle", "Dark"]
+        app.launch()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
+        app.buttons["Open log…"].click()
+        XCTAssertTrue(app.buttons["Open"].firstMatch.waitForExistence(timeout: 5))
+        app.typeKey("g", modifierFlags: [.command, .shift])
+        app.typeText(zip.path)
+        app.typeKey(.return, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["Root volume • 524288 KiB available"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["USB control transfer errors • 3"].exists)
+        app.descendants(matching: .any)["Units"].firstMatch.click()
+        XCTAssertTrue(app.staticTexts["Doom"].waitForExistence(timeout: 5))
+    }
+}
+
