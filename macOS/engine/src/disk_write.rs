@@ -84,6 +84,9 @@ pub(crate) fn target(d: &dyn Disks, disk: &str, confirm: &str, smallest: u64) ->
     if flag("Internal") != Some(false) || !matches!(bus, "USB" | "Secure Digital") {
         return refuse("is not a removable USB or SD disk");
     }
+    if flag("RemovableMedia") != Some(true) && flag("Removable") != Some(true) {
+        return refuse("is a fixed external drive, not a stick or card");
+    }
     if flag("SystemImage") == Some(true) {
         return refuse("is a disk image");
     }
@@ -129,8 +132,7 @@ impl Image {
     }
 }
 
-fn packed_sum(path: &str) -> R<(u64, String)> {
-    let mut file = std::fs::File::open(path).map_err(|e| format!("cannot read the Radxa image {path}: {e}"))?;
+fn packed_sum(file: &mut std::fs::File) -> R<(u64, String)> {
     let (mut sum, mut buf, mut len) = (Sha256::new(), vec![0u8; CHUNK], 0u64);
     loop {
         let n = file.read(&mut buf).map_err(|e| format!("cannot read the Radxa image: {e}"))?;
@@ -151,14 +153,16 @@ pub(crate) fn make(d: &dyn Disks, request: &Value, image: &Image, say: &mut dyn 
     wifi_ok(ssid, pass)?;
     let t = target(d, text("disk"), text("confirm"), image.unpacked)?;
     let path = text("image");
-    let (len, sum) = packed_sum(path)?;
+    // one open handle for both the check and the write, so the file cannot change in between
+    let mut file = std::fs::File::open(path).map_err(|e| format!("cannot read the Radxa image {path}: {e}"))?;
+    let (len, sum) = packed_sum(&mut file)?;
     if len != image.packed || sum != image.sha256 {
         return Err("The Radxa image is not the official release (its size or sha256 differs). Nothing was erased.".into());
     }
     d.diskutil(&["unmountDisk", &t.disk])?;
     let mut card = d.open(&t.disk)?;
-    let xz = std::fs::File::open(path).map_err(|e| e.to_string())?;
-    let mut xz = lzma_rust2::XzReader::new(std::io::BufReader::with_capacity(1 << 20, xz), false);
+    std::io::Seek::rewind(&mut file).map_err(|e| e.to_string())?;
+    let mut xz = lzma_rust2::XzReader::new(std::io::BufReader::with_capacity(1 << 20, file), false);
     write_card(&mut xz, &mut card, image.unpacked, |phase, done| say(&format!("card {phase} {}%", done * 100 / image.unpacked)))?;
     edit_config(&mut card, |t| edit_before(t, ssid, pass))?;
     drop(card);
@@ -187,17 +191,18 @@ mod tests {
 
     fn info(whole: bool, internal: bool, bus: &str, bytes: u64, parent: &str) -> String {
         let b = |v: bool| if v { "<true/>" } else { "<false/>" };
-        plist(&format!("<key>WholeDisk</key>{}<key>Internal</key>{}<key>BusProtocol</key><string>{bus}</string><key>TotalSize</key><integer>{bytes}</integer><key>ParentWholeDisk</key><string>{parent}</string>", b(whole), b(internal)))
+        plist(&format!("<key>WholeDisk</key>{}<key>Internal</key>{}<key>RemovableMedia</key>{}<key>BusProtocol</key><string>{bus}</string><key>TotalSize</key><integer>{bytes}</integer><key>ParentWholeDisk</key><string>{parent}</string>", b(whole), b(internal), b(parent != "disk7")))
     }
 
     impl Disks for Mac {
         fn diskutil(&self, args: &[&str]) -> R<String> {
             self.log.borrow_mut().push(args.join(" "));
             Ok(match args {
-                ["list", "-plist", "external", "physical"] => plist("<key>WholeDisks</key><array><string>disk4</string><string>disk5</string><string>disk6</string></array>"),
+                ["list", "-plist", "external", "physical"] => plist("<key>WholeDisks</key><array><string>disk4</string><string>disk5</string><string>disk6</string><string>disk7</string></array>"),
                 ["info", "-plist", "/"] => info(false, true, "Apple Fabric", 500_000_000_000, "disk0"),
                 ["info", "-plist", "disk0"] => info(true, true, "Apple Fabric", 500_000_000_000, "disk0"),
                 ["info", "-plist", "disk4"] => info(true, false, "USB", 32_000_000_000, "disk4"),
+                ["info", "-plist", "disk7"] => info(true, false, "USB", 64_000_000_000, "disk7"),
                 ["info", "-plist", "disk5"] => info(true, false, "USB", 2_000_000_000_000, "disk5"),
                 ["info", "-plist", "disk6"] => info(true, false, "Secure Digital", 4_000_000_000, "disk6"),
                 ["info", "-plist", "disk4s1"] => info(false, false, "USB", 1, "disk4"),
@@ -217,6 +222,14 @@ mod tests {
 
     fn ask(disk: &str, confirm: &str) -> Value {
         json!({"disk": disk, "confirm": confirm})
+    }
+
+    #[test]
+    fn a_fixed_external_drive_is_refused() {
+        let m = mac();
+        let err = restore(&m, &ask("disk7", "disk7")).unwrap_err();
+        assert!(err.contains("fixed external drive"), "{err}");
+        assert!(!changed(&m));
     }
 
     fn changed(m: &Mac) -> bool {
