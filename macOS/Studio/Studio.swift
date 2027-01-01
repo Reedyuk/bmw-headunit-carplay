@@ -22,7 +22,14 @@ import UniformTypeIdentifiers
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
+enum Destination: Int, CaseIterable {
+    case diagnostics, device, radxa, disks, units, packages, about
+
+    var title: String { ["Diagnostics", "Device", "Radxa", "Disks", "Units", "Packages", "About"][rawValue] }
+}
+
 struct Root: View {
+    @State private var destination = Destination.diagnostics
     @StateObject private var link: WiredLink
     @StateObject private var unit: UnitActions
     @StateObject private var media: MediaList
@@ -41,16 +48,34 @@ struct Root: View {
         })
     }
 
+    private func move(_ step: Int) {
+        let all = Destination.allCases
+        destination = all[(destination.rawValue + step + all.count) % all.count]
+    }
+
+    /// Keyboard access to every destination: Command-1 to 7 and Control-Tab / Control-Shift-Tab.
+    private var shortcuts: some View {
+        ZStack {
+            ForEach(Destination.allCases, id: \.self) { d in
+                Button("Show \(d.title)") { destination = d }
+                    .keyboardShortcut(KeyEquivalent(Character(String(d.rawValue + 1))), modifiers: .command)
+            }
+            Button("Next tab") { move(1) }.keyboardShortcut(.tab, modifiers: .control)
+            Button("Previous tab") { move(-1) }.keyboardShortcut(.tab, modifiers: [.control, .shift])
+        }.opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
+    }
+
     var body: some View {
-        TabView {
-            Manual(link: link).tabItem { Text("Diagnostics") }
-            DeviceView(link: link, unit: unit, media: media).tabItem { Text("Device") }
-            RadxaView(radxa: radxa, media: media).tabItem { Text("Radxa") }
-            DisksView(write: write, media: media).tabItem { Text("Disks") }
-            CatalogView().tabItem { Text("Units") }
-            PackagesView().tabItem { Text("Packages") }
-            AboutView().tabItem { Text("About") }
+        TabView(selection: $destination) {
+            Manual(link: link).tabItem { Text("Diagnostics") }.tag(Destination.diagnostics)
+            DeviceView(link: link, unit: unit, media: media).tabItem { Text("Device") }.tag(Destination.device)
+            RadxaView(radxa: radxa, media: media).tabItem { Text("Radxa") }.tag(Destination.radxa)
+            DisksView(write: write, media: media).tabItem { Text("Disks") }.tag(Destination.disks)
+            CatalogView().tabItem { Text("Units") }.tag(Destination.units)
+            PackagesView().tabItem { Text("Packages") }.tag(Destination.packages)
+            AboutView().tabItem { Text("About") }.tag(Destination.about)
         }.frame(minWidth: 800, minHeight: 700)
+            .background(shortcuts)
             .onAppear { link.start() }
             .onChange(of: link.status) { unit.linkChanged(link.status) }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in

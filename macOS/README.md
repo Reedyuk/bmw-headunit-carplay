@@ -15,7 +15,7 @@ The Radxa tab reads a Radxa bridge board's status over SSH, checks a mounted pre
 - Open log accepts plain UTF-8 text or a Windows NBT log ZIP. Files are read locally with a 32 MiB input cap, 512 archive entries maximum and a 32 MiB cap on selected decompressed data. No files are extracted. The highest numbered capture and CarPlay logs are used. Findings describe historical evidence. The unit classifier uses Windows log phrases. A QNX overview alone cannot identify a model. Root space requires df output in 1 KiB blocks.
 - The two report previews separate local connection status from imported evidence. Reports contain fixed descriptions and counts. The source file stays on the Mac.
 
-There is no live head-unit data collection, installation, removal or configuration. Branch-review.md and Windows-parity.md describe the earlier prototype.
+The app can run the unit operations, set up a Radxa board and write disks, all verified only against scripted units and fixtures; real hardware is tracked in #45–#47. Branch-review.md and Windows-parity.md describe the earlier prototype.
 
 ## Units and About
 
@@ -38,10 +38,10 @@ cargo test --locked --manifest-path engine/Cargo.toml
 xcodebuild -scheme Studio -destination 'platform=macOS,arch=arm64' CODE_SIGN_IDENTITY=- test
 ```
 
-All ten UI tests pass on the development Mac, including the real open and save panels with a cancelled save, the demo log in dark appearance and the scripted-unit walkthrough through the normal Diagnostics and Device tabs the Device tab with its actions disabled, Radxa setup and the typed disk confirmation. The dark-appearance log test is occasionally flaky in its file panel typing and passes on rerun. VoiceOver and keyboard-only navigation are not verified.
+All twelve UI tests pass on the development Mac, including the real open and save panels with a cancelled save, the demo log in dark appearance and the scripted-unit walkthrough through the normal Diagnostics and Device tabs the Device tab with its actions disabled, Radxa setup and the typed disk confirmation. The dark-appearance log test is occasionally flaky in its file panel typing and passes on rerun. Command-1 to 7 switch tabs (tested); Control-Tab is wired but not verified by automation. An automated accessibility audit of every tab passes for the app's own controls, but a real VoiceOver session has not been run.
 
 ## Report verification for #22
 
 Run `sh Checks/reports.sh` from macOS. The check compares both saved reports with exact expected text. It checks a disconnected snapshot with zero adapters, absent findings, a private marker and address submitted to the Rust importer, and a write to an invalid destination.
 
-On the Apple silicon development Mac the report check passed, all 11 Rust tests passed, and Release and build-for-testing succeeded. No live head-unit or Windows binary tests were performed.
+On the Apple silicon development Mac the report check passed, all 54 engine and 7 live Rust tests passed, and Release and build-for-testing succeeded. No live head-unit or Windows binary tests were performed.

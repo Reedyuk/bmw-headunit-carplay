@@ -17,7 +17,7 @@ struct DisksView: View {
                 ForEach(media.disks) { disk in
                     Button { write.select(disk.id) } label: {
                         Label(disk.summary, systemImage: write.selected == disk.id ? "largecircle.fill.circle" : "circle")
-                    }.buttonStyle(.plain).accessibilityIdentifier("pick-\(disk.id)")
+                    }.buttonStyle(.plain).accessibilityAddTraits(write.selected == disk.id ? .isSelected : []).accessibilityIdentifier("pick-\(disk.id)")
                 }
                 if media.disks.isEmpty { Text("No removable disks found").foregroundStyle(.secondary) }
                 TextField("Type the disk's name (for example disk4) to confirm", text: $write.confirm).accessibilityIdentifier("confirmDisk")
